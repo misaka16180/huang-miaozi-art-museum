@@ -2142,8 +2142,60 @@ const area=d=>d>45.06?0:d>40.9?1:d>26?2:d>17.68?3:d>7.12?4:5;
 const camera={eye:[3.57,1.53,49.36],yaw:.043,pitch:.036,tan:.62};
 let motor,ready=false,dirty=true,wasMoving=false,lastTime=0,lastMove=0,lastPick=0,force=false,live=null,phase=0,speedX=0,speedZ=0,viewHeight=1.53,zoom=1,focus=false,still=true,quality=0,soft=false;
 let keys=new Set(),stick=[0,0],drag=null,touch=false,scale=1,zone=-1,mode='',cur=null,cat='art',query='',fromGallery=false,toastTimer,lastHover=-1,localId='entry',lock=false;
+// Keep a single logical viewport for rendering, hit tests, joystick and photo gestures.
+// Manual turns also work in a browser tab that cannot request a system orientation lock.
+const layout16=$('#layout16'),baseStyle16=layout16.textContent;
+let quarter=0,viewW=window.innerWidth,viewH=window.innerHeight,physicalTall=viewH>viewW;
+const sideways16=()=>quarter%2===1;
+function syncViewport16(){
+ const w=window.innerWidth,h=window.innerHeight;
+ // Drop the software turn once the device itself has changed orientation.
+ if(physicalTall!==(h>w)&&quarter)setAngle16(0);
+ physicalTall=h>w;
+ viewW=sideways16()?h:w;viewH=sideways16()?w:h;
+ const style=document.body.style;
+ style.width=quarter?viewW+'px':'';
+ style.height=quarter?viewH+'px':'';
+ style.transform=quarter?'translate('+(quarter===1||quarter===2?w:0)+'px,'+(quarter>=2?h:0)+'px) rotate(var(--angle16))':'';
+}
+function setAngle16(q){
+ quarter=(q+4)%4;
+ const host=document.body,edges=['top','right','bottom','left'];
+ if(quarter)host.dataset.turn=quarter;else delete host.dataset.turn;
+ host.style.setProperty('--angle16',quarter*90+'deg');
+ // Reuse the original responsive rules, including safe areas for notched screens.
+ // Recompute only when the angle changes, never on an animation frame.
+ let css=baseStyle16;
+ if(sideways16()){
+  const swap={width:'height',height:'width',landscape:'portrait',portrait:'landscape'};
+  css=css.replace(/@media[^{]+/g,s=>s.replace(/\b(width|height|landscape|portrait)\b/g,k=>swap[k]))
+         .replace(/(\d)([sld]?v)(w|h)\b/g,(_,n,v,d)=>n+v+(d==='w'?'h':'w'));
+ }
+ layout16.textContent=quarter?css.replace(/safe-area-inset-(top|right|bottom|left)/g,(_,edge)=>
+   'safe-area-inset-'+edges[(edges.indexOf(edge)+quarter)%4]):css;
+ const turnKey=$('#turn16');
+ turnKey.setAttribute('aria-label',quarter?'旋转画面或恢复方向':'旋转画面');
+ turnKey.title=turnKey.getAttribute('aria-label');
+}
+window.addEventListener('resize',syncViewport16,true);
+function pointX16(e){return quarter===1?e.clientY:quarter===2?viewW-e.clientX:quarter===3?viewW-e.clientY:e.clientX}
+function pointY16(e){return quarter===1?viewH-e.clientX:quarter===2?viewH-e.clientY:quarter===3?e.clientX:e.clientY}
+function rect16(el){
+ const r=el.getBoundingClientRect();
+ if(!quarter)return r;
+ const center={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+ const width=sideways16()?r.height:r.width,height=sideways16()?r.width:r.height;
+ const x=pointX16(center)-width/2,y=pointY16(center)-height/2;
+ return {x,y,left:x,top:y,width,height}
+}
+function lookDelta16(dx,dy){
+ if(quarter===1)rotate(dy,-dx);
+ else if(quarter===2)rotate(-dx,-dy);
+ else if(quarter===3)rotate(-dy,dx);
+ else rotate(dx,dy)
+}
 const touchable=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-const thumbUI=matchMedia('(pointer:coarse),(max-width:740px)'),mobileLayout=()=>thumbUI.matches;
+const thumbUI=matchMedia('(pointer:coarse)'),mobileLayout=()=>thumbUI.matches||viewW<=740;
 let framing=null;
 let visited=new Set(),collected=new Set();
 try{const old=JSON.parse(localStorage.getItem('hmz.walk.1'));if(old){visited=new Set(old.z);collected=new Set(old.i)}}catch{}
@@ -2190,7 +2242,7 @@ function gearMenu(){
  const machines=feeds.map((a,i)=>button('feed.'+i,icon('cam')+'<span><small>CAM　'+two(i+1)+'</small>'+a.name+'</span>'+icon('arrow'),'feedCard')).join('');
  const slider=(id,label,value,lo,hi,step)=>'<label class="kitRange"><span>'+label+'</span><input type="range" aria-label="'+label+'" id="'+id+'" value="'+value+'" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>';
  const diagram=spread=>'<svg class="diagram" viewBox="0 0 80 42" aria-hidden="true"><rect x="2" y="2" width="76" height="38" rx="7"/><path d="M35 21h10m-5-5v10" opacity=".55"/><circle cx="15" cy="27" r="7"/><g fill="currentColor" stroke="none"><circle cx="65" cy="30" r="4"/>'+(spread?'<circle cx="22" cy="11" r="4"/><circle cx="66" cy="11" r="4.5"/>':'<circle cx="54" cy="29" r="4"/><circle cx="67" cy="18" r="4.5"/>')+'</g></svg>';
- const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+button('warm13',icon('expand')+'横屏与全屏','reopen13')+'</div>':'';
+ const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+button('warm13',icon('rotate16')+'旋转与全屏','reopen13')+'</div>':'';
  const thumb=mobileLayout()?
   slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
   '<div class="modes">'+button('padMode.1','浮动摇杆',floatingPad?'lit':'')+button('padMode.0','固定摇杆',!floatingPad?'lit':'')+'</div>':'';
@@ -2249,7 +2301,7 @@ function lookThrough(i){
  watching=i;
  const ref=i===3?{eye:customView.slice(0,3),yaw:customView[3],pitch:customView[4]}:feeds[i];
  camera.eye=[...ref.eye];camera.yaw=ref.yaw;camera.pitch=ref.pitch;zoom=1;
- camera.tan=innerWidth<innerHeight?.82:.615;
+ camera.tan=viewW<viewH?.82:.615;
  lift=supportAt(visitor.eye[0],visitor.eye[2]);grounded=true;vertical=queued=landed=0;dirty=force=true;lastMove=-1e4;zone=-1;
  document.body.classList.remove('quiet');document.body.classList.add('watching');updateOptics()
 }
@@ -2280,7 +2332,6 @@ function aboutWalk(v,run){
  if(s.textContent!==out)s.textContent=out;
  document.body.classList.toggle('rushing',!!run&&v>.24&&viewHeight>=1)
 }
-
 // Spatial controls. No paused backdrop; every setting updates the same walk camera.
 const desk=$('#desk'),S=room.state,lights=SYS.lights,win=SYS.windows;
 const circuits=['长墙射灯','窗侧射灯','中区与横轨','顶棚灯带'],devices=['入口感应门','外开窗','器具柜','空调风叶','展厅屏幕'];
@@ -2533,7 +2584,7 @@ function stopFilm(power=true){
  motor.film(null);if(power)S.tv=false;syncFilm();force=dirty=true
 }
 function fitFrame(){
- const aspect=innerWidth/innerHeight,t=aspect<1?.82:.615;
+ const aspect=viewW/viewH,t=aspect<1?.82:.615;
  if(framing==='screen'){
   const z=aspect<1.16?37.816:39.31;
   camera.eye[2]=z;
@@ -2541,15 +2592,15 @@ function fitFrame(){
  }else if(framing){
   const o=framing,dist=Math.hypot(...o.pos.map((v,i)=>v-camera.eye[i]));
   if(!o.w||!o.h)return;
-  const safe=mobileLayout()?lim(1-128/innerHeight,.57,.8):.81;
-  const span=mobileLayout()?(aspect<1&&innerHeight<656?.72:.86):.88;
+  const safe=mobileLayout()?lim(1-128/viewH,.57,.8):.81;
+  const span=mobileLayout()?(aspect<1&&viewH<656?.72:.86):.88;
   const fit=Math.min(aspect*span/o.w,safe/o.h)*2*dist*t;
   zoom=lim(fit,aspect<1?.48:.82,o.k==='P6b1'?3:1.55)
  }
  camera.tan=t/zoom;force=dirty=true
 }
 function screenView(){
- relocate(3.81,innerWidth/innerHeight<1.16?37.816:39.31,1.635,pi,.021);
+ relocate(3.81,viewW/viewH<1.16?37.816:39.31,1.635,pi,.021);
  framing='screen';fitFrame()
 }
 function playIntro(visit=false){
@@ -2561,8 +2612,8 @@ function playIntro(visit=false){
   const [x,,z]=camera.eye,d=Math.hypot(3.81-x,40.793-z);
   seated.lens={yaw:camera.yaw,pitch:camera.pitch,zoom};
   camera.yaw=Math.atan2(3.81-x,z-40.793);camera.pitch=Math.atan2(1.6635-viewHeight,d);
-  zoom=lim(d*(innerWidth<innerHeight?.49*innerWidth/innerHeight:.54),1,4.4);
- }else if(!rolling&&(visit||innerWidth<innerHeight||camera.eye[2]>40.82||camera.eye[2]<33||Math.abs(camera.eye[0]-3.81)>2.6||Math.cos(camera.yaw)>-.56)){
+  zoom=lim(d*(viewW<viewH?.49*viewW/viewH:.54),1,4.4);
+ }else if(!rolling&&(visit||viewW<viewH||camera.eye[2]>40.82||camera.eye[2]<33||Math.abs(camera.eye[0]-3.81)>2.6||Math.cos(camera.yaw)>-.56)){
   screenView()
  }
  if(rolling){
@@ -2660,7 +2711,7 @@ function finishCast(target,native=false){
  if(rolling)stopFilm();
  clearTimeout(toastTimer);$('#toast').hidden=true;
  relocate(p.x,p.z,p.h,p.yaw,p.pitch,p);
- zoom=p.zoom;camera.tan=(innerWidth<innerHeight?.82:.615)/zoom;
+ zoom=p.zoom;camera.tan=(viewW<viewH?.82:.615)/zoom;
  if(p.framed&&mobileLayout()){framing=by(p.framed);if(framing)fitFrame()}
  if(p.scope){zoom=p.beforeScope;scopeToggle();zoom=p.zoom;updateOptics()}
  remember();
@@ -2701,7 +2752,7 @@ function seePart(i){
   look(x+.46*dx,z+.46*dz+(group===3?.36:0),2.64,[x,y,z]);
   zoom=1.7;
  }
- if(innerWidth<760||innerHeight<520)showDesk(false);
+ if(viewW<760||viewH<520)showDesk(false);
 }
 function changeDoor(mode){
  const near=Math.abs(camera.eye[2]-44.7534)<.5&&Math.abs(camera.eye[0]-3.7372)<1.88;
@@ -2980,7 +3031,7 @@ function mapDraw(canvas,small){
  let max=small?4.7:2.45;
  const g=ctx.createRadialGradient(0,0,.2,0,0,max);
  g.addColorStop(0,'#ffe3a2ac');g.addColorStop(1,'#feda8600');
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);const F=Math.atan(camera.tan*innerWidth/innerHeight);
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);const F=Math.atan(camera.tan*viewW/viewH);
  ctx.arc(0,0,max,-pi/2-F,-pi/2+F);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.moveTo(0,-.64);ctx.lineTo(.39,.41);ctx.lineTo(0,.25);ctx.lineTo(-.39,.41);ctx.closePath();ctx.fillStyle='#ffdc90';ctx.strokeStyle='#4c3622';ctx.lineWidth=.06;ctx.stroke();ctx.fill();ctx.restore();
  if(small){
@@ -3055,7 +3106,7 @@ function itemInReach(id){
 function openingAt(u=.5,v=.5){
  const [x,y,z]=camera.eye;
  if(x<4.48||x>12.81||z<11||z>24)return 0;
- const a=2*(u-.5)*camera.tan*innerWidth/innerHeight,b=(1-2*v)*camera.tan;
+ const a=2*(u-.5)*camera.tan*viewW/viewH,b=(1-2*v)*camera.tan;
  const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw),p=Math.sin(camera.pitch),q=Math.cos(camera.pitch);
  const dx=s*(q-b*p)+c*a,dz=-c*(q-b*p)+s*a;
  const d=(8.654-x)/dx;
@@ -3238,7 +3289,7 @@ function frame(now){
  const turn=k('ArrowRight')-k('ArrowLeft'),tilt=k('KeyR')-k('KeyV');
  if(turn||tilt)rotate(turn,-tilt,1.64*dt);
  if(watching>=0){
-  const want=(innerWidth<innerHeight?.82:.615)/zoom;
+  const want=(viewW<viewH?.82:.615)/zoom;
   if(Math.abs(want-camera.tan)>.0003){camera.tan+=(want-camera.tan)*(1-Math.exp(-dt*16));dirty=true}
   roomFrame(dt);
   const active=now-lastMove<160;
@@ -3271,7 +3322,7 @@ function frame(now){
  const goal=altitude(x,z)+viewHeight+(still?0:.009*Math.sin(phase*2)*Math.min(speed,2));
  camBase+=(goal-camBase)*(1-Math.exp(-dt*14));
  landed=Math.max(0,landed-dt);h=camBase+lift-.017*Math.sin(pi*landed/.115);
- const want=(innerWidth<innerHeight?.82:.615)/(focus?Math.max(zoom,2.25):zoom);
+ const want=(viewW<viewH?.82:.615)/(focus?Math.max(zoom,2.25):zoom);
  camera.tan+=(want-camera.tan)*(1-Math.exp(-dt*16));
  const moving=flight||!grounded||landed>0||speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(camBase-goal)>.00045;
  if(!seated)[x,z]=clearSwing(x,z);camera.eye=[x,h,z];
@@ -3284,7 +3335,7 @@ function frame(now){
  render(pick,active);if(pick)lastPick=now;
 }
 function render(pick,active){
- const w=innerWidth,h=innerHeight;
+ const w=viewW,h=viewH;
  const cap=soft?(quality===1?520000:quality===2?1650000:960000):quality===1?1024000:quality===2?5800000:motor.low?1640000:3300000;
  const speedMode=soft||quality===1||profile===2?2:profile===1||motor.low?1:0;
  const movingCap=soft?151000:mobileLayout()&&quality!==2?(speedMode===2?368000:profile===1?516000:755000):quality===1?572000:speedMode===2?640000:speedMode===1?963000:quality===2?2240000:1660000;
@@ -3333,7 +3384,7 @@ cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{
  if(mode||!ready)return;
  if(e.pointerType==='touch'){
-  const left=e.clientX<Math.min(innerWidth*.42,295)&&e.clientY>innerHeight*.54;
+  const left=pointX16(e)<Math.min(viewW*.42,295)&&pointY16(e)>viewH*.54;
   if(left&&floatingPad&&!walkingFinger&&desk.hidden&&watching<0&&!scope&&!rolling&&mobileLayout())return beginMove(e);
   return beginLook(e)
  }
@@ -3346,16 +3397,16 @@ cv.onpointerdown=e=>{
   return
  }
  cv.setPointerCapture(e.pointerId);
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0}
+ drag={id:e.pointerId,x:pointX16(e),y:pointY16(e),dist:0}
 };
 cv.onpointermove=e=>{
  if(e.pointerType==='touch')return lookMove(e);
  if(mode||!ready)return;
- if(document.pointerLockElement===cv){rotate(e.movementX,e.movementY);return}
+ if(document.pointerLockElement===cv){lookDelta16(e.movementX,e.movementY);return}
  if(!drag||drag.id!==e.pointerId)return;
- let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- drag.dist+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;
- rotate(dx,dy,2.3/Math.min(innerWidth,innerHeight))
+ let dx=pointX16(e)-drag.x,dy=pointY16(e)-drag.y;
+ drag.dist+=Math.hypot(dx,dy);drag.x=pointX16(e);drag.y=pointY16(e);
+ rotate(dx,dy,2.3/Math.min(viewW,viewH))
 };
 cv.onpointerup=e=>{
  if(e.pointerType==='touch')return endLook(e);
@@ -3364,7 +3415,7 @@ cv.onpointerup=e=>{
  const tap=drag.dist<5;drag=null;
  if(tap&&watching<0&&!scope){
   if(e.pointerType==='mouse'&&desk.hidden){lockMouse();return}
-  const part=motor.at(e.clientX/innerWidth,e.clientY/innerHeight);
+  const part=motor.at(pointX16(e)/viewW,pointY16(e)/viewH);
   if(withinReach(part))return operate(part);
  }
 };
@@ -3410,7 +3461,7 @@ function resetThumbs(){
 function drive(e){
  const p=walkingFinger;
  if(p?.id!==e.pointerId)return;
- const dx=e.clientX-p.x,dy=e.clientY-p.y,dist=Math.hypot(dx,dy);
+ const dx=pointX16(e)-p.x,dy=pointY16(e)-p.y,dist=Math.hypot(dx,dy);
  // Around the centre, thumb wobble should neither move nor steer the player.
  if(dist>6)p.tap=false;
  const gain=lim((dist/p.r-.115)/.885,0,1),dir=gain/Math.max(.001,dist);
@@ -3430,11 +3481,11 @@ function beginMove(e){
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
  const wasAuto=autoRun;
  cruise(false);for(const finger of fingers.values())finger.noTap=true;
- const rect=pad.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ const rect=rect16(pad),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
  const outside=e.currentTarget===cv;
  let x=cx,y=cy;
- if(floatingPad&&(outside||Math.hypot(e.clientX-cx,e.clientY-cy)<rect.width*.32)){
-  x=e.clientX;y=e.clientY;
+ if(floatingPad&&(outside||Math.hypot(pointX16(e)-cx,pointY16(e)-cy)<rect.width*.32)){
+  x=pointX16(e);y=pointY16(e);
   pad.style.transform='translate3d('+(x-cx)+'px,'+(y-cy)+'px,0)'
  }
  rapidPad=performance.now()-joystickUp<300;
@@ -3446,7 +3497,7 @@ function beginLook(e,control=''){
   for(const finger of fingers.values())if(finger.control===control)return false
  }else if(sceneTouches().length>=2)return false;
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
- const x=e.clientX,y=e.clientY;
+ const x=pointX16(e),y=pointY16(e);
  if(walkingFinger)walkingFinger.tap=false;
  const p={x,y,sx:x,sy:y,at:performance.now(),control,moved:false,noTap:!!walkingFinger||!!control};
  if(fingers.size)for(const q of fingers.values())p.noTap=q.noTap=true;
@@ -3455,7 +3506,7 @@ function beginLook(e,control=''){
 function lookMove(e){
  if(e.pointerId===walkingFinger?.id)return drive(e);
  const p=fingers.get(e.pointerId);if(!p||mode)return;
- const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
+ const x=pointX16(e),y=pointY16(e),dx=x-p.x,dy=y-p.y;
  if(fingers.size>1){
   const scene=sceneTouches();
   // When the free thumb is steering, running a finger over a button must not add
@@ -3478,7 +3529,7 @@ function lookMove(e){
  if(p.control)p.steering=true;
  if(!p.control&&aimFinger!=null){const aim=fingers.get(aimFinger);if(aim)aim.moved=true}
  // Constant angular sensitivity at a given field of view, including after rotating the phone.
- const rate=lookGain*2.05/lim(Math.min(innerWidth,innerHeight),320,600);
+ const rate=lookGain*2.05/lim(Math.min(viewW,viewH),320,600);
  rotate(dx,dy*.86,rate*(focus?.54:1))
 }
 function endLook(e){
@@ -3486,7 +3537,7 @@ function endLook(e){
  if(e.pointerId===walkingFinger?.id){
   const p=walkingFinger;
   endMove(cancel);
-  if(!cancel&&p.tap&&performance.now()-p.at<360&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<7)pickTap(e);
+  if(!cancel&&p.tap&&performance.now()-p.at<360&&Math.hypot(pointX16(e)-p.x,pointY16(e)-p.y)<7)pickTap(e);
   return
  }
  const p=fingers.get(e.pointerId);if(!p)return;
@@ -3500,20 +3551,20 @@ function endLook(e){
   return
  }
  if(mode||cancel||p.noTap||p.moved||!ready||watching>=0||scope||!desk.hidden||performance.now()-p.at>460||
-    Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>7)return;
+    Math.hypot(pointX16(e)-p.sx,pointY16(e)-p.sy)>7)return;
  if(rolling&&mobileLayout()&&document.body.classList.contains('filmClear')){showFilmUI();return}
  if(autoRun){cruise(false);return}
  pickTap(e)
 }
 function pickTap(e){
  if(mode||watching>=0||!ready||scope||!desk.hidden)return;
- const hit=motor.at(e.clientX/innerWidth,e.clientY/innerHeight,true);
- if(!hit.id&&!hit.actor)hit.actor=openingAt(e.clientX/innerWidth,e.clientY/innerHeight);
+ const hit=motor.at(pointX16(e)/viewW,pointY16(e)/viewH,true);
+ if(!hit.id&&!hit.actor)hit.actor=openingAt(pointX16(e)/viewW,pointY16(e)/viewH);
  if(withinReach(hit.actor))return operate(hit.actor);
  const chair=chairChoice(hit.id);if(chair)return sit(chair.index-300);
  const obj=itemInReach(hit.id);
  if(obj)return reader(obj);
- if(live&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<19)inspect()
+ if(live&&Math.hypot(pointX16(e)-viewW/2,pointY16(e)-viewH/2)<19)inspect()
 }
 pad.onpointerdown=beginMove;pad.onpointermove=drive;
 pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=endLook;
@@ -3595,7 +3646,7 @@ function paintRadar(){
  g.drawImage(miniSheet,-160,-160,320,320);
  const edge=g.createRadialGradient(0,0,38,0,0,155);edge.addColorStop(0,'#101f2b00');edge.addColorStop(1,'#030c1375');g.fillStyle=edge;g.fillRect(-160,-160,320,320);
  g.translate(0,16.8);
- const arc=lim(Math.atan(camera.tan*innerWidth/innerHeight),.2,1.22);
+ const arc=lim(Math.atan(camera.tan*viewW/viewH),.2,1.22);
  let f=g.createRadialGradient(0,0,0,0,0,138);
  f.addColorStop(0,'#fff2b990');f.addColorStop(1,'#fff2b901');g.fillStyle=f;
  g.beginPath();g.moveTo(0,0);g.arc(0,0,143,-pi*.5-arc,-pi*.5+arc);g.closePath();g.fill();
@@ -3653,7 +3704,7 @@ function annotatePlan(ctx,w,h){
   ctx.strokeStyle=hot?'#fff6d8':tint+'bd';ctx.lineWidth=hot?6:3;
   ctx.fillStyle=tint+(hot?'42':'21');ctx.fillRect(left,top,dx,dy);ctx.strokeRect(left+4,top+4,dx-8,dy-8);
   const u=left+dx*.5,v=top+dy*.5;
-  const small=innerWidth<860;
+  const small=viewW<860;
   ctx.save();ctx.translate(u,v);ctx.scale(small?1.02:1,small?1.42:1);ctx.translate(-u,-v);
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='#0a1a21ee';ctx.beginPath();ctx.roundRect(u-72,v-60,144,120,14);ctx.fill();
@@ -3673,13 +3724,13 @@ function drawMap(){
  else if(mapMode==='scene'&&wideSheet.dataset.ok){
   for(const [i,r]of regionRects.entries()){
    const [x,z,a,b]=r,u=W((z+b)/2),v=H((x+a)/2);
-   ctx.fillStyle=i===zone?'#9febd9':'#102027de';ctx.lineWidth=3;ctx.strokeStyle='#f5efda';ctx.beginPath();ctx.arc(u,v,innerWidth<860?62:40,0,2*pi);ctx.fill();ctx.stroke();
-   ctx.fillStyle=i===zone?'#0c262c':'#fff8df';ctx.font=innerWidth<860?'bold 56px Arial':'bold 36px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(two(i+1),u,v+1)
+   ctx.fillStyle=i===zone?'#9febd9':'#102027de';ctx.lineWidth=3;ctx.strokeStyle='#f5efda';ctx.beginPath();ctx.arc(u,v,viewW<860?62:40,0,2*pi);ctx.fill();ctx.stroke();
+   ctx.fillStyle=i===zone?'#0c262c':'#fff8df';ctx.font=viewW<860?'bold 56px Arial':'bold 36px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(two(i+1),u,v+1)
   }
  }
  if((mapMode!=='flat'&&wideSheet.dataset.ok||mapMode==='load')&&!(mapMode==='load'&&regionRects.some(([a,b,d,f])=>Math.abs(camera.eye[0]-(a+d)*.5)<2.42&&Math.abs(camera.eye[2]-(b+f)*.5)<2.53))){
   ctx.save();ctx.translate(W(camera.eye[2]),H(camera.eye[0]));ctx.rotate(camera.yaw+pi/2);
-  if(innerWidth<860)ctx.scale(1.42,1.42);
+  if(viewW<860)ctx.scale(1.42,1.42);
   ctx.lineWidth=6;ctx.strokeStyle='#102328';ctx.fillStyle='#ffd794';ctx.beginPath();ctx.moveTo(0,-39);ctx.lineTo(24,26);ctx.lineTo(0,17);ctx.lineTo(-24,26);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
  }
 }
@@ -3758,8 +3809,8 @@ function map(which='scene',keep=false){
  drawNetwork(flow.network());drawMap();
  if(job)return;
  $('#blueprint').onclick=e=>{
-  let b=e.currentTarget.getBoundingClientRect(),z=26.2-(e.clientX-b.x-b.width/2)*57/b.width,x=14.65+(e.clientY-b.y-b.height/2)*57/b.width;
-  let i=regionRects.findIndex(([a,c,d,f])=>which==='load'?x>=a&&x<=d&&z>=c&&z<=f:Math.hypot(x-(a+d)/2,z-(c+f)/2)<(innerWidth<860?1.84:1.28));
+  let b=rect16(e.currentTarget),z=26.2-(pointX16(e)-b.x-b.width/2)*57/b.width,x=14.65+(pointY16(e)-b.y-b.height/2)*57/b.width;
+  let i=regionRects.findIndex(([a,c,d,f])=>which==='load'?x>=a&&x<=d&&z>=c&&z<=f:Math.hypot(x-(a+d)/2,z-(c+f)/2)<(viewW<860?1.84:1.28));
   if(which==='flat'||which==='scene'&&cv.dataset.flatPlan)i=jumps.findIndex((k,i)=>Math.hypot(x-(i?station(k).pos[0]:3.57),z-(i?-station(k).pos[1]:49.08))<.95);
   if(i>=0){sectionNo=i;drawNetwork(flow.network());if(which!=='load')jump(jumps[i]);return}
   if(which==='load')return;
@@ -3941,20 +3992,20 @@ function reader(o,idx=0,saved=null){
  let quickStarted=false;
  if(quick&&flow.fileSize(quick)&&(!rank||flow.ledger.get(src)?.state!==2)){quickStarted=true;plateRead(quick,2)}
  plateRead(src,3);
- box.onwheel=e=>{e.preventDefault();const r=box.getBoundingClientRect();scalePhoto(Math.exp(-e.deltaY*.0019),e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)};
+ box.onwheel=e=>{e.preventDefault();const r=rect16(box);scalePhoto(Math.exp(-e.deltaY*.0019),pointX16(e)-r.x-r.width/2,pointY16(e)-r.y-r.height/2)};
  let swipe=null,lastTap=null;
- const rel=(x,y)=>{const r=box.getBoundingClientRect();return [x-r.left-r.width/2,y-r.top-r.height/2]};
- box.ondblclick=e=>{if(!e.target.closest('button')&&e.pointerType!=='touch'&&performance.now()-(lastTap?.time??-10000)>480)scalePhoto(scale>1?0:2.5,...rel(e.clientX,e.clientY))};
+ const rel=(x,y)=>{const r=rect16(box);return [x-r.left-r.width/2,y-r.top-r.height/2]};
+ box.ondblclick=e=>{if(!e.target.closest('button')&&e.pointerType!=='touch'&&performance.now()-(lastTap?.time??-10000)>480)scalePhoto(scale>1?0:2.5,...rel(pointX16(e),pointY16(e)))};
  box.onpointerdown=e=>{
   if(e.target.closest('button'))return;
   box.setPointerCapture(e.pointerId);
-  touches.set(e.pointerId,[e.clientX,e.clientY]);
-  swipe=touches.size===1&&e.pointerType==='touch'?{x:e.clientX,y:e.clientY,time:performance.now(),zoomed:scale>1.005}:null;
+  touches.set(e.pointerId,[pointX16(e),pointY16(e)]);
+  swipe=touches.size===1&&e.pointerType==='touch'?{x:pointX16(e),y:pointY16(e),time:performance.now(),zoomed:scale>1.005}:null;
   if(touches.size>1)lastTap=null
  };
  box.onpointermove=e=>{
   const prev=touches.get(e.pointerId);if(!prev)return;
-  const a=e.clientX,b=e.clientY;
+  const a=pointX16(e),b=pointY16(e);
   if(touches.size===2){
    const q=Array.from(touches).find(p=>p[0]!==e.pointerId)[1];
    const factor=Math.hypot(q[0]-a,q[1]-b)/Math.max(1,Math.hypot(q[0]-prev[0],q[1]-prev[1]));
@@ -3967,7 +4018,7 @@ function reader(o,idx=0,saved=null){
   if(!touches.delete(e.pointerId))return;
   const p=swipe;swipe=null;
   if(!p||e.type!=='pointerup'||touches.size)return;
-  const dx=e.clientX-p.x,dy=e.clientY-p.y,now=performance.now();
+  const dx=pointX16(e)-p.x,dy=pointY16(e)-p.y,now=performance.now();
   if(!p.zoomed&&Math.abs(dx)>Math.max(52,Math.abs(dy)*1.5)&&now-p.time<730)return cycle(dx<0?1:-1);
   if(Math.hypot(dx,dy)>9||now-p.time>320)return;
   if(lastTap&&now-lastTap.time<310&&Math.hypot(lastTap.x-p.x,lastTap.y-p.y)<26){
@@ -4009,43 +4060,46 @@ function fullState(announce=true){
  fullKey.querySelector('span').textContent=exit?'退出':fullAPI()?'全屏':'精简';
  if(active!==fullBefore){
   if(announce&&ready&&!mode&&!rolling&&watching<0&&desk.hidden){
-   toast(active?(mobileLayout()&&phonePortrait.matches?'已全屏 · 可旋转手机横屏看展':'已进入全屏'):'已退出全屏',1750)
+   toast(active?'已进入全屏':'已退出全屏',1750)
   }
   fullBefore=active;dirty=force=true
  }
 }
+const left16=$('#left16'),right16=$('#right16'),reset16=$('#reset16');
 function syncQuestion(){
- const tall=phoneView()&&phonePortrait.matches,active=fullNode()===pageRoot,exit=active||simple();
- const rotate=!exit&&fullAPI()&&mayTurn();
- let title,desc,accept=fullKey.getAttribute('aria-label'),later='暂不切换';
- if(exit){
-  title=active?'退出全屏看展吗？':'恢复完整界面吗？';
-  desc=active?'退出后仍可在右上角切换全屏。':'恢复地图、图录和其他展厅工具。';
-  later='保持当前'
- }else if(!fullAPI()){
-  title=tall?'要横屏看展吗？':'要收起工具栏吗？';
-  desc=tall?'请横放手机。本浏览器无法自动全屏，可以收起工具栏，留出更多空间。':'本浏览器无法自动全屏。精简界面后，可点右上角恢复工具栏。';
-  accept='精简界面';later='直接看展'
- }else if(tall){
-  title=rotate?'要横屏并开启全屏吗？':'要全屏看展吗？';
-  desc=rotate?'横屏能看到更完整的展墙。若画面没有转动，请将手机横放。':'横放手机可切换到横屏。若画面没有转动，请检查系统的旋转锁定。';
-  if(rotate)accept='横屏并全屏'
- }else{
-  title='要全屏看展吗？';
-  desc=phoneView()?'全屏能留出更多空间看画。轻点右上角可退出全屏。':'全屏能留出更多空间看画。按 F 键可随时切换。'
- }
+ const tall=viewH>viewW,active=fullNode()===pageRoot,exit=active||simple();
+ const combined=tall&&phoneView()&&!exit&&fullAPI()&&!quarter;
+ const current=['','已右转 90°','已旋转 180°','已左转 90°'][quarter];
  welcome.dataset.pose=tall?'tall':'wide';
- $('#hintStatus15').textContent=active?'已全屏':simple()?'精简界面':tall?'当前为竖屏':phoneView()?'已横屏':'入馆提示';
- $('#hintTitle13').textContent=title;$('#hintBody13').textContent=desc;
- hintFull.querySelector('span').textContent=accept;
+ $('#hintStatus15').textContent=(current||(tall?'当前竖屏':'当前横屏'))+(active?' · 已全屏':simple()?' · 精简界面':'');
+ $('#hintTitle13').textContent=exit||quarter?'调整画面方向':fullAPI()?'要旋转或全屏看展吗？':'要旋转画面吗？';
+ $('#hintBody13').textContent=!fullAPI()&&!active?
+  '此浏览器不支持全屏。可单独旋转画面，或收起工具栏。':
+  quarter?'可继续旋转，或恢复为系统方向。':active?'可在全屏下单独旋转画面。':'旋转无需全屏，右上角「旋转」可随时调整。';
+ reset16.hidden=!quarter&&!heldTurn;
+ hintFull.querySelector('span').textContent=combined?'横屏并全屏':fullKey.getAttribute('aria-label');
  hintFull.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
- hintLater.textContent=later;hintOnly.hidden=!rotate;
- if(!rotate&&document.activeElement===hintOnly)hintFull.focus({preventScroll:true})
+ hintLater.textContent=quarter||exit?'保持当前':'直接看展';hintOnly.hidden=!combined;
+ if(document.activeElement?.hidden)hintLater.focus({preventScroll:true})
 }
+let turnTicket16=0;
+function turnPage16(q,notice){
+ turnTicket16++;
+ dismissTip();stop();
+ setAngle16(q);
+ // A CSS turn changes the logical viewport without resizing the browser.
+ window.dispatchEvent(new Event('resize'));
+ camera.tan=(viewW<viewH?.82:.615)/zoom;
+ dirty=force=true;
+ if(notice)toast(notice,2300)
+}
+left16.onclick=()=>turnPage16(quarter-1,'已向左旋转 · 右上角可恢复方向');
+right16.onclick=()=>turnPage16(quarter+1,'已向右旋转 · 右上角可恢复方向');
+reset16.onclick=()=>{releaseTurn();turnPage16(0,'已恢复跟随系统方向')};
 function showTip(manual=false){
  fullState(false);
- if(!ready||!welcome.hidden||fullPending||watching>=0||rolling||visit)return;
- if(!manual&&(fullNode()||displayFull.matches||simple()||(!phoneView()&&!fullAPI())))return;
+ if(!ready||!welcome.hidden||fullPending)return;
+ if(!manual&&(watching>=0||rolling||visit||fullNode()||displayFull.matches||simple()))return;
  if(document.pointerLockElement)document.exitPointerLock();
  stop();entryFocus=document.activeElement;syncQuestion();
  welcome.hidden=false;document.body.classList.add('ask15');
@@ -4090,7 +4144,7 @@ welcome.oncancel=e=>{e.preventDefault();dismissTip()};
 welcome.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();dismissTip()}
  else if(e.key==='Tab'){
-  const cycle=[hintFull,hintLater,...(hintOnly.hidden?[]:[hintOnly]),$('#closeHint15')];
+  const cycle=[left16,right16,reset16,hintLater,hintFull,hintOnly,$('#closeHint15')].filter(b=>!b.hidden);
   e.preventDefault();
   const i=cycle.indexOf(document.activeElement);
   cycle[i<0?(e.shiftKey?cycle.length-1:0):(i+(e.shiftKey?-1:1)+cycle.length)%cycle.length].focus()
@@ -4117,20 +4171,28 @@ async function full(rotate=false){
    if(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false)await pageRoot.requestFullscreen({navigationUI:'hide'});
    else await pageRoot.webkitRequestFullscreen();
    fullState();
-   if(rotate&&fullNode()===pageRoot&&mayTurn()){
+   if(rotate&&fullNode()===pageRoot&&viewH>viewW){
     fullPending=false;
-    // Lock only after explicit consent. A rejected lock must not undo fullscreen.
-    try{
-     await window.screen.orientation.lock('landscape');heldTurn=true;
-     if(fullNode()!==pageRoot)releaseTurn();
-     else setTimeout(()=>{
-      if(heldTurn&&fullNode()===pageRoot)toast(phonePortrait.matches?'已全屏，请横放手机并检查旋转锁定':'已横屏 · 点右上角退出全屏',3200)
-     },500)
-    }catch{if(phonePortrait.matches&&fullNode()===pageRoot)toast('已全屏，请横放手机并检查旋转锁定',3600)}
+    const ticket=++turnTicket16;
+    const fallback=()=>{
+     if(ticket!==turnTicket16||fullNode()!==pageRoot||viewW>=viewH||!welcome.hidden)return;
+     turnPage16(1,'已横屏并全屏 · 右上角可恢复方向')
+    };
+    if(!mayTurn())fallback();
+    else{
+     // Some browsers expose lock() but reject it or keep the portrait viewport.
+     const timer=setTimeout(fallback,800);
+     try{
+      await window.screen.orientation.lock('landscape');
+      heldTurn=true;
+      if(fullNode()!==pageRoot||ticket!==turnTicket16)releaseTurn();
+     }catch{clearTimeout(timer);fallback()}
+    }
    }
   }
  }catch{
-  toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可用右上角按钮重试',3400)
+  if(rotate&&viewH>viewW&&!fullNode())turnPage16(1,'已横屏 · 浏览器未允许全屏');
+  else toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可用右上角按钮重试',3400)
  }finally{fullPending=false;fullState()}
 }
 function action(command){
@@ -4138,6 +4200,7 @@ function action(command){
  if(['movie','reel','definition','sound','detach','stopFilm'].includes(a)){filmAction(a);return}
  switch(a){
  case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
+ case 'turn16':showTip(true);break;
  case 'warm13':resume();showTip(true);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
  case 'hand':spreadKeys=b==='1';applyHandSettings();break;
