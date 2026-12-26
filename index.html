@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T1zbZNSdEp3ACeyiM0NxQ9NK+/j7Ok9kUn6WaKlbcxQ='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PlvBEW3JKlVVoidIVJFZOeVUvCxVjpYnN+LxPujcJh8='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -1714,12 +1714,20 @@ void main(){
  gl_Position=vec4(vec2(dot(p,rt),dot(p,up))/tang,1.00125078*z-.10006254,z);
  N=n;C=rgb;U=tex*(material>=5.?1./4095.:1.);info=vec3(material,pick,part);if(part==47.)U=vec2((4.7625-P.x)/1.904,(2.1995-P.y)/1.072);
 }`;
+// Only the A00 plate from the gallery foldout has a green paper cast.
+// Match its neutral patches to the registered capture (215/231/214 -> 224/224/222).
+// The overview atlas and the field capture already use the on-site paper.
+const scrollId=FLOOR.items.findIndex(o=>o.k==='A00'&&o.kind==='art')+1;
 const geoF=`#version 300 es
 precision highp float;
 in vec3 N,C;in vec2 U;
 flat in vec3 info;uniform float displayRatio;uniform sampler2D displayArt;
 uniform sampler2D art,wood,slips,focusArt,signs,fascia;
 uniform float fullArt;
+uniform bool scrollOnScreen;
+vec3 galleryPaper(vec3 c){
+ return c+vec3(.55,-.42,.50)*max(0.,c.g-c.r);
+}
 uniform vec4 crop;
 layout(location=0)out vec4 albedo;
 layout(location=1)out vec4 normal;
@@ -1738,6 +1746,7 @@ void main(){
    // This only affects the wall preview, never the archival image in the reader.
    vec3 surround=.25*(texture(focusArt,q+px,-.59).rgb+texture(focusArt,q-px,-.59).rgb+
     texture(focusArt,q+vec2(px.x,-px.y),-.59).rgb+texture(focusArt,q+vec2(-px.x,px.y),-.59).rgb);
+   if(abs(fullArt-${scrollId}.0)<.2){c=galleryPaper(c);surround=galleryPaper(surround);}
    float roll=1.-smoothstep(1.6,4.,max(length(dFdx(q)*dim),length(dFdy(q)*dim)));
    float d=dot(c-surround,vec3(.25,.62,.13));
    c+=roll*clamp(.59*d,-.056,.056)*smoothstep(.005,.035,abs(d));
@@ -1754,6 +1763,7 @@ void main(){
   if(info.z==47.&&displayRatio>0.){
    vec2 q=(U-.5)*max(vec2(1.),vec2(1.776/displayRatio,displayRatio/1.776))+.5;
    vec3 sampleColor=texture(displayArt,clamp(q,vec2(0.),vec2(1.))).rgb;
+   if(scrollOnScreen)sampleColor=galleryPaper(sampleColor);
    c=any(greaterThan(abs(q-.5),vec2(.5)))?vec3(.031,.043,.052):sampleColor;
    type=26;
   }
@@ -1815,6 +1825,68 @@ void main(){
  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(uv*2.-1.,0.,1.);
 }`;
+// The floor atlas contains the old seating layout and both closed door rails.
+// Rebuild only these small patches in gallery coordinates. The main view and
+// the map use the same contact model, with the actual rig pose (not its target).
+const bayFloorGL=`
+uniform vec3 movingBay; // B03 hinge angle, B04 hinge angle, B2 travel in metres
+float seatShade(vec2 d,float slope,vec2 feet,float key){
+ // Project the diffuse daylight away from the window, with a tighter core
+ // beneath the seat. Leg centres are measured on the mesh at floor level.
+ vec2 local=d+slope*vec2(d.y,-d.x);
+ vec2 corner=abs(local)-feet;
+ float radius=length(corner);
+ float contact=.29*(1.-smoothstep(.012,.05,radius))+.13*(1.-smoothstep(.018,.106,radius));
+ vec2 under=max(abs(local)-feet*.65,vec2(0.));
+ vec2 soft=max(abs(local+vec2(.203,.047))-feet*.62,vec2(0.));
+ float shade=.118*exp2(-dot(under,under)*26.)+.104*key*exp2(-dot(soft,soft)*18.);
+ return 1.-contact-shade;
+}
+vec3 bayPaving(vec2 p,vec3 baked){
+ if(p.x<6.9||p.x>8.86||p.y<14.33||p.y>21.14)return baked;
+ bool tea=p.y>17.9;
+ float l=tea?19.55:15.512;
+ float fromMid=abs(p.y-l);
+ if(!tea&&(fromMid>1.16||p.x<8.32))return baked;
+ float angle=tea?movingBay.y:movingBay.x;
+ float light=sin(angle);
+ vec3 floorColor=baked;
+ if(tea){
+  // Low-frequency daylight fitted from clear floor samples on either side
+  // of the furniture. Preserve the original grout grid and tile variation.
+  float blend=smoothstep(6.91,7.32,p.x)*smoothstep(17.94,18.15,p.y)*(1.-smoothstep(20.99,21.135,p.y));
+  float reach=smoothstep(7.055,8.48,p.x);
+  float jamb=smoothstep(17.935,18.90,p.y)*(1.-smoothstep(20.36,21.18,p.y));
+  float value=mix(.632,.735,reach)+(.021+.034*light)*jamb-.097*(1.-jamb);
+  value-=.071*smoothstep(7.16,7.45,p.x)*(1.-smoothstep(0.,.20,1.598-fromMid));
+  vec2 cell=floor((p-vec2(.556,.288))/vec2(.601,.600));
+  value+=.01*(fract(dot(cell,vec2(.371,.618)))-.5);
+  // Use just the fine-scale surface variation from nearby empty porcelain.
+  vec2 uvTile=(p-vec2(1.803,0.))/vec2(9.,50.);
+  vec3 grain=clamp(textureLod(paving,uvTile,0.).rgb-textureLod(paving,uvTile,2.).rgb,vec3(-.021),vec3(.021));
+  vec3 clean=vec3(value)+vec3(-.026,.004,.026)+grain*.53;
+  float key=.74+.26*light;
+  clean*=seatShade(p-vec2(7.852,18.493),.0181,vec2(.274,.220),key);
+  clean*=seatShade(p-vec2(7.8459,19.3386),.0334,vec2(.317,.213),key);
+  clean*=seatShade(p-vec2(7.863,20.02+movingBay.z),-.021,vec2(.274,.220),key);
+  floorColor=mix(baked,clean,blend);
+ }
+ if(p.x>8.32&&fromMid<1.16){
+  float opening=1.-smoothstep(.961,1.073,fromMid);
+  float rail=smoothstep(8.32,8.52,p.x)*opening;
+  float level=(tea?.768:.808)-.102*smoothstep(.59,1.03,fromMid);
+  vec3 sill=vec3(level)+vec3(-.027,.005,.029);
+  floorColor=mix(floorColor,sill,rail);
+  // Closest point on the mirrored, outward-swinging leaf. Only the
+  // stationary frame darkens the jamb when the doors are fully open.
+  vec2 offset=vec2(p.x-8.654,(tea?.988:.990)-fromMid);
+  vec2 axis=vec2(light,cos(angle));
+  float dist=length(offset-axis*clamp(dot(axis,offset),0.,.99));
+  float shade=.28*(1.-smoothstep(.034,.088,dist))+.13*(1.-smoothstep(.024,.19,dist));
+  floorColor*=1.-shade*opening;
+ }
+ return floorColor;
+}`;
 const lighting=`#version 300 es
 precision highp float;
 precision highp sampler2DArray;
@@ -1822,6 +1894,7 @@ precision highp usampler2DArray;
 in vec2 uv;
 out vec4 result;
 uniform sampler2D baseTex,normTex,paving,skyLight,campusPrint;
+${bayFloorGL}
 // DEPTH_COMPONENT24 is nonlinear. A mediump sampler can round adjacent distances
 // to the same half-float before viewz unprojects them, striping AO and relighting.
 uniform highp sampler2D zTex;
@@ -2065,11 +2138,11 @@ void main(){
  }
   if(m>=5&&m<26){
    c=campus(P,N,V,base.rgb,m,z,ao);
-   if(m==16&&P.x>=0. && P.x<8.8 && P.z<49.48)c=mix(c,texture(paving,P.xz/vec2(9.,50.)).rgb,.77);
+   if(m==16&&P.x>=0. && P.x<8.8 && P.z<49.48)c=mix(c,bayPaving(P.xz,texture(paving,P.xz/vec2(9.,50.)).rgb),.77);
    result=vec4(c*(skyTint()+vec3(.94,.91,.825)*handheld(V,N,z)),1.);return;
  }
  if(tile){
-  vec3 ground=texture(paving,P.xz/vec2(9.,50.)).rgb;
+  vec3 ground=bayPaving(P.xz,texture(paving,P.xz/vec2(9.,50.)).rgb);
   vec3 tint=(m==2?base.rgb-vec3(.63):vec3(-.09));
   vec2 cell=abs(fract((P.xz-vec2(.556,.288))/vec2(.601,.600))-.5);
   float pitch=clamp(2.*z*tang.x*px.x,.0005,.042);
@@ -2148,6 +2221,12 @@ void main(){
   float night=1.-smoothstep(.02,.83,day);
   float bounce=sceneLight.z*(.211+night*((paint||m==3)?.53:.235));
   vec3 lightMix=ambient+lampColor*(bounce+energy*(paint?.77:1.));
+  if(paint&&sel==${scrollId}.0){
+   // The floor-to-ceiling sheet catches overlapping pools from the entire rail.
+   // Diffuse them in daylight without cancelling the controls or the torch.
+   vec3 beam=mix(lampColor,vec3(dot(lampColor,vec3(.26,.62,.12))),.55*day);
+   lightMix=ambient+beam*(bounce+energy*.46);
+  }
   lightMix+=vec3(.96,.935,.87)*handheld(V,N,z);
   // Roll off the highlights instead of whitening paper or ink.
   c*=lightMix;
@@ -2218,7 +2297,7 @@ function engine(cv,invalidate){
   }
   g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const l={id:p};g.useProgram(p);
-  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor displayOn middleCircuit windowCircuit analysis fast daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
+  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio scrollOnScreen sceneLight lampColor displayOn middleCircuit windowCircuit analysis fast daylight zTex pickGlass movingBay'.split(' '))l[k]=g.getUniformLocation(p,k);
   for(let [k,i] of Object.entries(bindings))g.uniform1i(g.getUniformLocation(p,k),i);
   return l
  }
@@ -2312,7 +2391,11 @@ function engine(cv,invalidate){
    bmp.close();
   }catch(err){flow.issue('art'+key,err,async()=>{await binary('art'+key);if(requested===key){room.state.tv=true;display(key)}});if(requested===key){room.state.tv=false;window.dispatchEvent(new Event('slide-error'));invalidate()}}
  }
+ function passBay(p){
+  const a=room.angles;g.uniform3f(p.movingBay,a[51*4+3],a[53*4+3],a[55*4+3]);
+ }
  function lightUniforms(){
+  passBay(shade);
   if(version!==room.version){
    bind(15);g.texSubImage2D(T,0,0,0,3,256,g.RGBA,g.FLOAT,room.lut);version=room.version;
   }
@@ -2899,6 +2982,7 @@ function engine(cv,invalidate){
   uniforms(geom,eye,fw,rt,up,tx,ty);
   g.uniform4fv(geom['rig[0]'],room.angles);
   g.uniform1f(geom.displayRatio,room.state.tv&&(movie?filmFrame:shownKey===room.state.slide)?displayRatio:0);
+  g.uniform1i(geom.scrollOnScreen,!movie&&shownKey==='A00'?1:0);
   g.uniform1f(geom.fullArt,fullId||-9);
   g.uniform4fv(geom.crop,fullId?FLOOR.high[FLOOR.items[fullId-1].k].slice(1):[0,0,1,1]);
   g.uniform3f(geom.origin,0,0,0);g.uniform3f(geom.span,1,1,1);
@@ -2978,6 +3062,7 @@ function engine(cv,invalidate){
  precision highp float;
  in vec3 position,N,C;in vec2 U;flat in vec3 info;
  uniform sampler2D art,wood,paving,skyLight,campusPrint;
+ ${bayFloorGL}
  uniform highp int tree,overview;
  out vec4 result;
  void main(){
@@ -2994,7 +3079,7 @@ function engine(cv,invalidate){
   if(inside&&P.y<.019&&P.y>-.06&&m!=4){
    vec2 q=abs(fract((P.xz-vec2(.556,.288))/.601)-.5);
    float grout=smoothstep(.456,.495,max(q.x,q.y));
-   color=texture(paving,P.xz/vec2(9.,50.)).rgb*vec3(.94,1.015,1.025)*(1.-.09*grout);
+   color=bayPaving(P.xz,texture(paving,P.xz/vec2(9.,50.)).rgb)*vec3(.94,1.015,1.025)*(1.-.09*grout);
   }
   float diffuse=.55+max(dot(n,normalize(vec3(-.48,.84,-.38))),0.)*.42+.085*abs(n.y);
   if(tree==1){color=mix(color,vec3(.31,.515,.225),.29);diffuse=.66+.17*abs(n.y)+.027*P.y;}
@@ -3054,7 +3139,7 @@ function engine(cv,invalidate){
   const radius=outside?19:11;
   const center=wide?[14.65,0,26.2]:[eye[0],outside?9.9:7.72,eye[2]];
   uniforms(chart,center,[sy,0,-cx],[cx,0,sy],[0,1,0],1,1);
-  g.uniform4fv(chart['rig[0]'],room.angles);
+  g.uniform4fv(chart['rig[0]'],room.angles);passBay(chart);
   g.uniform1i(chart.overview,wide?1:0);
   g.uniform1i(chart.tree,0);
   const drawPart=(o,yard)=>{
@@ -3090,7 +3175,6 @@ function engine(cv,invalidate){
   };
   requestAnimationFrame(poll);return true
  }
-
  return {draw,at,start,display,film,preload,priority,todo,soft,low,gl:g,travel,scenery,work,centers,cartography,proof}
 }
 window.makeWalk=engine;
@@ -4654,10 +4738,13 @@ function applyPixels(c,pic){
  if(c.width!==pic.width||c.height!==pic.height){c.width=pic.width;c.height=pic.height}
  c.getContext('2d').putImageData(pic,0,0);c.dataset.ok='1'
 }
+function doorStamp(){
+ const a=room.angles;return [a[7],a[207],a[215],a[223]].map(n=>Math.round(24*n)).join('/')
+}
 function radar(){
  const c=$('#radar');if(!picked3D||cv.dataset.flatPlan){mapDraw(c,true);return}
  const now=performance.now();
- const sig=[camera.yaw.toFixed(2),camera.eye[0].toFixed(2),camera.eye[2].toFixed(2),motor.travel.size,motor.scenery.size,room.angles[7].toFixed(1)].join('/');
+ const sig=[camera.yaw.toFixed(2),camera.eye[0].toFixed(2),camera.eye[2].toFixed(2),motor.travel.size,motor.scenery.size,doorStamp()].join('/');
  if(sig===miniAim&&miniSheet.dataset.ok){paintRadar();return}
  if(!miniSheet.dataset.ok)mapDraw(c,true);
  if(now-miniClock<(soft?230:motor.low?113:75)&&wasMoving)return;
@@ -4765,7 +4852,7 @@ function drawMap(){
 function chartAtlas(){
  if(mode!=='map'||mapMode==='flat'||mapMode==='jobs')return;
  if(cv.dataset.flatPlan){if(mapMode==='scene')$('.chartLabel').textContent='设备兼容模式 · 平面导览';return}
- const sig=motor.travel.size+'-'+motor.scenery.size+'-'+room.angles[7].toFixed(2);
+ const sig=motor.travel.size+'-'+motor.scenery.size+'-'+doorStamp();
  if(sig===wideVersion||wideWait)return;
  wideWait=motor.cartography(true,camera.eye,0,pic=>{
   wideWait=false;if(!pic)return;
@@ -4847,7 +4934,6 @@ function map(which='scene',keep=false){
   relocate(a,d,1.59,camera.yaw,0)
  }
 }
-
 function thumb(a){return a.kind==='art'?'mini'+a.k:'small'+a.kind+a.k}
 let scroll=0;
 function gallery(keep=false){
@@ -4898,10 +4984,38 @@ function reader(o,idx=0,saved=null){
  const box=$('.viewer'),photoStat=$('#photoStat'),badge=$('#plateLevel');
  let img=$('#photo'),rank=0,scale=1,x=0,y=0,atNative=false,decoded=false;
  const bio=$('.bio');
+ // Same positive green excess correction as galleryPaper() in the renderer.
+ // Keep the source bitmap and progressive preview intact, even when zooming.
+ const comparePaper=srcPrinted&&k==='A00';
+ let printColor=!!saved?.printColor;
+ function proofColor(){
+  if(!comparePaper)return;
+  // Keep the translucent frame shadow outside the screen proof.
+  const proof=!printColor&&img.hasAttribute('data-foldout');
+  img.style.boxShadow=proof?'none':'';
+  img.style.filter=proof?'url(#paperA00) drop-shadow(0 8px 11px #0006)':'none';
+  paperButton.textContent=printColor?'恢复展厅纸色':'查看折页原色';
+  paperButton.title='默认参照现场合成图校正纸色，保留折页原色供对照'
+ }
+ let paperButton;
+ if(comparePaper){
+  box.insertAdjacentHTML('beforeend',`<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>
+   <filter id="paperA00" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" values=".45 .55 0 0 0   0 1 0 0 0   -.5 .5 1 0 0   0 0 0 1 0"/>
+    <feBlend in2="SourceGraphic" mode="lighten" result="lift"/>
+    <feColorMatrix in="SourceGraphic" values="1 1 0 0 0   .42 .58 0 0 0   0 1 1 0 0   0 0 0 1 0"/>
+    <feBlend in2="lift" mode="darken"/>
+   </filter>
+  </defs></svg>`);
+  paperButton=document.createElement('button');paperButton.id='foldoutProof';
+  paperButton.onclick=()=>{printColor=!printColor;proofColor()};
+  bio.querySelector('.switcher').append(paperButton);
+  proofColor()
+ }
  // Store relative offsets so a phone rotation or a differently sized preview keeps the same detail.
  let pan=saved;
  if(saved){scale=saved.scale;atNative=saved.native;bio.scrollTop=saved.bio}
- readSnapshot=()=>({id:k,wide:widePhoto,src,idx,scale,native:atNative,dx:pan?.dx??x/(img.clientWidth||1),dy:pan?.dy??y/(img.clientHeight||1),bio:bio.scrollTop,gallery:fromGallery,query,scroll});
+ readSnapshot=()=>({id:k,wide:widePhoto,src,idx,printColor,scale,native:atNative,dx:pan?.dx??x/(img.clientWidth||1),dy:pan?.dy??y/(img.clientHeight||1),bio:bio.scrollTop,gallery:fromGallery,query,scroll});
  const touches=new Map(),drawing=/^(original|art)/.test(src),id=src.replace(/^(original|art)/,''),hi=src.startsWith('original');
  const labelFor=key=>key.startsWith('original')?(srcPrinted?'图版与装裱':'底图'):key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
  const name=labelFor(src);
@@ -4925,7 +5039,7 @@ function reader(o,idx=0,saved=null){
   node.dataset.quality=String(n);if(node.tagName==='IMG')node.alt=readyTitle;
   const w=node.naturalWidth||node.width,h=node.naturalHeight||node.height;
   node.style.width='min(92%, '+Math.round(1e4*w/h)/100+'cqh * var(--fit))';
-  img.replaceWith(node);img=node;fix();
+  img.replaceWith(node);img=node;proofColor();fix();
   $('#paperWaiting').hidden=true;
   if(n===3){
    photoStat.hidden=true;msg.textContent='';reopen.hidden=true;photoTicker=null;
@@ -4963,6 +5077,7 @@ function reader(o,idx=0,saved=null){
    candidate.src=url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
    await candidate.decode();
    if(!candidate.naturalWidth)throw Error('空图像');
+   if(comparePaper&&(key==='artA00'||key==='originalA00'))candidate.dataset.foldout='';
    present(candidate,n,n<3?'预览':name)
   }catch(e){
    flow.issue(key,e,()=>box.isConnected?plateRead(key,n):binary(key));
