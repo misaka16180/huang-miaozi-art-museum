@@ -567,6 +567,25 @@ body.controls #stream,body.controls #warning{display:none}
 .projecting #guide,.projecting #target.screenAim,.projecting #aim:not(.found),.projecting #aim:has(~#target.screenAim),.quiet #cinema,.quiet #cinemaHint,.controls #cinemaHint,.watching #cinemaHint,.scoped #cinemaHint{display:none}
 #target.deviceAim.screenAim{top:auto;bottom:max(131px,calc(6vh + 82px + env(safe-area-inset-bottom)));transform:translateX(-50%)}
 .plateInfo{overflow-wrap:anywhere}
+.bio h2:has(+.workDate){margin-bottom:4px}
+.workDate{font:13px/1.6 var(--ui);letter-spacing:.02em;color:var(--gold);margin-bottom:18px}
+.workReading{margin:18px 0;font:13px/1.8 var(--ui);color:#d3cfc5;overflow-wrap:anywhere}
+.bio .workReading p{margin:0 0 12px;font-size:15px;line-height:1.88;color:#f1ebdf}
+.workSource{border-top:1px solid var(--line)}
+.workSource summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;color:var(--gold);list-style:none}
+.workSource summary::-webkit-details-marker{display:none}
+.workSource summary::after{content:"";width:7px;height:7px;margin-right:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.workSource[open] summary::after{transform:rotate(225deg)}
+.workSource .plateInfo{display:block;margin:8px 0;padding:8px 0 0;border:0;border-top:1px solid var(--line);letter-spacing:0;font-size:12px}
+.workSource .plateInfo div:first-child{color:inherit}
+.workSource .folio{white-space:nowrap}
+.workSource>div:not(.plateInfo){font-size:12px}
+.workReading #plateLevel{font-size:12px;color:var(--signal);font-variant-numeric:tabular-nums}
+@media(max-width:900px),(max-height:610px){
+ .workDate{margin-bottom:10px;font-size:12px}
+ .workReading{margin:12px 0;font-size:12px}
+ .bio .workReading p{font-size:14px;line-height:1.75}
+}
 @media(max-width:1220px){#guide span:nth-last-child(1),#guide i:nth-last-child(2){display:none}}
 @media(max-width:1000px){aside{gap:13px}aside button span{display:none}#guide{display:none}.projecting #where{display:none}}
 @media(max-width:800px),(pointer:coarse){
