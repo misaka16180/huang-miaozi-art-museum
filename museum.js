@@ -2173,9 +2173,6 @@ function setAngle16(q){
  }
  layout16.textContent=quarter?css.replace(/safe-area-inset-(top|right|bottom|left)/g,(_,edge)=>
    'safe-area-inset-'+edges[(edges.indexOf(edge)+quarter)%4]):css;
- const turnKey=$('#turn16');
- turnKey.setAttribute('aria-label',quarter?'旋转画面或恢复方向':'旋转画面');
- turnKey.title=turnKey.getAttribute('aria-label');
 }
 window.addEventListener('resize',syncViewport16,true);
 function pointX16(e){return quarter===1?e.clientY:quarter===2?viewW-e.clientX:quarter===3?viewW-e.clientY:e.clientX}
@@ -2242,7 +2239,7 @@ function gearMenu(){
  const machines=feeds.map((a,i)=>button('feed.'+i,icon('cam')+'<span><small>CAM　'+two(i+1)+'</small>'+a.name+'</span>'+icon('arrow'),'feedCard')).join('');
  const slider=(id,label,value,lo,hi,step)=>'<label class="kitRange"><span>'+label+'</span><input type="range" aria-label="'+label+'" id="'+id+'" value="'+value+'" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>';
  const diagram=spread=>'<svg class="diagram" viewBox="0 0 80 42" aria-hidden="true"><rect x="2" y="2" width="76" height="38" rx="7"/><path d="M35 21h10m-5-5v10" opacity=".55"/><circle cx="15" cy="27" r="7"/><g fill="currentColor" stroke="none"><circle cx="65" cy="30" r="4"/>'+(spread?'<circle cx="22" cy="11" r="4"/><circle cx="66" cy="11" r="4.5"/>':'<circle cx="54" cy="29" r="4"/><circle cx="67" cy="18" r="4.5"/>')+'</g></svg>';
- const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+button('warm13',icon('rotate16')+'旋转与全屏','reopen13')+'</div>':'';
+ const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+'</div>':'';
  const thumb=mobileLayout()?
   slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
   '<div class="modes">'+button('padMode.1','浮动摇杆',floatingPad?'lit':'')+button('padMode.0','固定摇杆',!floatingPad?'lit':'')+'</div>':'';
@@ -2250,7 +2247,8 @@ function gearMenu(){
  '<div class="modes">'+[['慢行',.55],['漫游',1],['快走',1.55]].map(([v,m])=>button('paceSet.'+Math.round(m*100),v,Math.abs(pace-m)<.022?'lit':'')).join('')+button('paceSet.0','还原')+'</div>'+
  thumb+'<p>'+(mobileLayout()?'左手移动，右手转向。点摇杆上方的奔跑图标自动跑，再点或拨动摇杆停下。两种布局都支持同时操作。选「多指分区」时，左上按住变焦，右上点按跳跃。':'连续按两次 W 或 ↑，第二次按住即可加速。松开恢复，按住 Shift 也可加速。')+'</p><div class="toolButtons">'+(mobileLayout()?button('exit',icon(beyondDoor()?'enter9':'out')+(beyondDoor()?'入馆':'出馆'))+button('quality',icon('view')+'前往庭院')+button('help',icon('help')+'操作与画质')+button('intro',icon('play9')+'展厅放映'):'')+button('lens',icon('zoom')+(scope?'收起望远镜':(mobileLayout()?'望远镜':'望远镜　O')))+button('light',icon('bulb')+(S.torch?'关闭随身灯':(mobileLayout()?'随身灯':'随身灯　B')))+button('toggleRadar',icon('map')+(picked3D?'小地图 · 实景':'小地图 · 平面'))+button('openjobs',icon('signal')+'传输明细')+'</div></section>';
  const cameras='<section><small>02　/　机位</small><h2>模拟监控</h2><div class="feeds">'+machines+'</div><p>取自模型中三处摄像头的位置。拖动转向，可用加减键变焦。所有画面均在本机渲染。</p><div class="portableCam">'+button('plant',icon('pin')+(customView?'移到当前位置':'放置便携相机'))+(customView?button('feed.3','查看机位'): '')+'</div></section>';
- open('gear','探索工具','<div class="kit">'+section+cameras+'</div>');
+ open('gear','探索工具','<div class="kit">'+displayBar17()+section+cameras+'</div>');
+ syncDisplay17();
  const update=()=>{
   if(thumb){
    hudOpacity=+$('#hudOpacity').value;
@@ -2332,6 +2330,7 @@ function aboutWalk(v,run){
  if(s.textContent!==out)s.textContent=out;
  document.body.classList.toggle('rushing',!!run&&v>.24&&viewHeight>=1)
 }
+
 // Spatial controls. No paused backdrop; every setting updates the same walk camera.
 const desk=$('#desk'),S=room.state,lights=SYS.lights,win=SYS.windows;
 const circuits=['长墙射灯','窗侧射灯','中区与横轨','顶棚灯带'],devices=['入口感应门','外开窗','器具柜','空调风叶','展厅屏幕'];
@@ -3374,7 +3373,7 @@ function lockMouse(){
 document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('pointerlockchange',()=>{
  pendingLock=false;lock=document.pointerLockElement===cv;stop();
- if(lock&&(mode||watching>=0||!desk.hidden||!welcome.hidden)){document.exitPointerLock();return}
+ if(lock&&(mode||watching>=0||!desk.hidden)){document.exitPointerLock();return}
  if(lock)lockedAt=performance.now();
  if(!mode&&lock){$('#guide').innerHTML='<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走</span><i></i><span><kbd>Shift</kbd> 加速</span><i></i><span><kbd>E</kbd> 细看</span><i></i><span><kbd>Esc</kbd> 释放鼠标</span>'}
  else $('#guide').innerHTML=guide
@@ -4028,61 +4027,78 @@ function reader(o,idx=0,saved=null){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['横屏和全屏','探索 → 横屏与全屏'],['跳上桌面','向前移动时点跳跃'],['坐下','轻点椅面，拨摇杆起身'],['坐着观影','在报告席坐下后点放映'],['庭院侧门','轻点玻璃门或拉手'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃上桌','前进时按空格'],['坐下 / 起身','对准椅面按 E / 按 C 或移动'],['坐着观影','在报告席坐下后按 K'],['庭院侧门','对准玻璃或拉手按 E'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['旋转与全屏','探索 → 画面显示'],['跳上桌面','向前移动时点跳跃'],['坐下','轻点椅面，拨摇杆起身'],['坐着观影','在报告席坐下后点放映'],['庭院侧门','轻点玻璃门或拉手'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃上桌','前进时按空格'],['坐下 / 起身','对准椅面按 E / 按 C 或移动'],['坐着观影','在报告席坐下后按 K'],['庭院侧门','对准玻璃或拉手按 E'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['旋转与全屏','探索 → 画面显示'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text keyboardOnly">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text keyboardOnly">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，进入细看后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 
-// Keep orientation a preference. Only an explicit button or F may enter fullscreen.
-const welcome=$('#welcome13'),fullKey=$('#full'),pageRoot=document.documentElement;
+// The gallery is interactive as soon as it is ready. The portrait hint never owns focus or input.
+const welcome=$('#welcome13'),pageRoot=document.documentElement;
 const phonePortrait=matchMedia('(orientation: portrait)');
 const fullNode=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const fullAPI=()=>!!(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false||
  pageRoot.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false);
-const hintFull=$('#hintFull13'),hintOnly=$('#onlyFull15'),hintLater=$('#later13');
 const simple=()=>document.body.classList.contains('lite13');
 const displayFull=matchMedia('(display-mode: fullscreen)');
 const phoneView=()=>touchable&&(mobileLayout()||matchMedia('(any-pointer: coarse)').matches);
 const mayTurn=()=>phoneView()&&phonePortrait.matches&&typeof window.screen.orientation?.lock==='function';
-let fullPending=false,fullBefore=false,turnTimer=0,heldTurn=false,entryFocus=null;
+let fullPending=false,fullBefore=false,turnTimer=0,heldTurn=false,turnTicket16=0;
+let hintTimer17=0;
+const hintStore17='hmz:portrait-hint:17';
 function dismissTip(){
+ clearTimeout(hintTimer17);
  if(welcome.hidden)return;
- if(welcome.open&&welcome.close)welcome.close();
- welcome.removeAttribute('open');welcome.hidden=true;
- document.body.classList.remove('ask15','legacyAsk15');
- const focus=entryFocus?.isConnected?entryFocus:cv;
- entryFocus=null;stop();focus.focus?.({preventScroll:true});dirty=force=true
+ const inside=welcome.contains(document.activeElement);
+ welcome.hidden=true;
+ if(inside&&ready&&!mode)cv.focus({preventScroll:true})
+}
+function welcomeStart(){
+ fullState(false);
+ if(document.hidden||!ready||mode||location.hash||visit||rolling||watching>=0||!desk.hidden||
+    !phoneView()||viewH<=viewW||viewH<490||fullNode()||displayFull.matches||quarter||simple())return;
+ try{if(localStorage.getItem(hintStore17))return}catch{}
+ $('#quick17 span').textContent=fullAPI()?'横屏并全屏':'横屏看展';
+ welcome.hidden=false;
+ try{localStorage.setItem(hintStore17,'1')}catch{}
+ hintTimer17=setTimeout(dismissTip,5500)
+}
+// Every gesture outside the suggestion belongs to the gallery, including the first one.
+for(const type of ['pointerdown','wheel','keydown'])document.addEventListener(type,e=>{
+ if(welcome.hidden)return;
+ if(e.key==='Escape'||!welcome.contains(e.target)&&e.key!=='Tab')dismissTip()
+},{capture:true,passive:true});
+welcome.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))clearTimeout(hintTimer17)});
+welcome.addEventListener('focusout',()=>{if(!welcome.hidden){clearTimeout(hintTimer17);hintTimer17=setTimeout(dismissTip,1600)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dismissTip()});
+function displayBar17(){
+ return '<div id="display17" role="group" aria-label="画面显示">'+
+ '<div class="displayName"><strong>画面显示</strong><span id="pose17"></span></div>'+
+ '<button id="reset16" data-act="restore17" hidden>'+icon('system16')+'跟随系统</button>'+
+ '<button id="wide17" data-act="wide17" hidden>'+icon('expand')+'横屏并全屏</button>'+
+ '<div class="displayKeys">'+
+ '<button id="left16" data-act="rotate17.left" aria-label="向左旋转 90 度">'+icon('rotate16')+'左转 90°</button>'+
+ '<button id="right16" data-act="rotate17.right" aria-label="向右旋转 90 度">'+icon('rotate16')+'右转 90°</button>'+
+ '<button id="full" data-act="full">'+icon('expand')+'<span></span></button></div></div>'
+}
+function syncDisplay17(){
+ if(mode!=='gear'||!$('#display17'))return;
+ const active=fullNode()===pageRoot,exit=active||simple(),key=$('#full');
+ const label=active?'退出全屏':simple()?'恢复界面':fullAPI()?'全屏':'精简界面';
+ const turn=['','右转 90°','旋转 180°','左转 90°'][quarter];
+ $('#pose17').textContent=(viewH>viewW?'竖屏':'横屏')+(turn?' · '+turn:active?' · 全屏':'');
+ $('#reset16').hidden=!quarter&&!heldTurn;
+ $('#wide17').hidden=!(viewH>viewW&&phoneView()&&!exit&&fullAPI()&&!quarter&&!heldTurn);
+ key.querySelector('span').textContent=label;
+ key.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
+ key.title=label+' F';key.setAttribute('aria-label',label==='全屏'?'进入全屏':label)
 }
 function fullState(announce=true){
- const active=fullNode()===pageRoot,exit=active||simple();
- const label=active?'退出全屏':simple()?'恢复界面':fullAPI()?'进入全屏':'精简界面';
- fullKey.title=label+' F';fullKey.setAttribute('aria-label',label);fullKey.setAttribute('aria-pressed',String(exit));
- fullKey.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
- fullKey.querySelector('span').textContent=exit?'退出':fullAPI()?'全屏':'精简';
+ const active=fullNode()===pageRoot;
+ syncDisplay17();
  if(active!==fullBefore){
-  if(announce&&ready&&!mode&&!rolling&&watching<0&&desk.hidden){
-   toast(active?'已进入全屏':'已退出全屏',1750)
-  }
+  if(announce&&ready&&!mode&&!rolling&&watching<0&&desk.hidden)toast(active?'已进入全屏':'已退出全屏',1450);
   fullBefore=active;dirty=force=true
  }
 }
-const left16=$('#left16'),right16=$('#right16'),reset16=$('#reset16');
-function syncQuestion(){
- const tall=viewH>viewW,active=fullNode()===pageRoot,exit=active||simple();
- const combined=tall&&phoneView()&&!exit&&fullAPI()&&!quarter;
- const current=['','已右转 90°','已旋转 180°','已左转 90°'][quarter];
- welcome.dataset.pose=tall?'tall':'wide';
- $('#hintStatus15').textContent=(current||(tall?'当前竖屏':'当前横屏'))+(active?' · 已全屏':simple()?' · 精简界面':'');
- $('#hintTitle13').textContent=exit||quarter?'调整画面方向':fullAPI()?'要旋转或全屏看展吗？':'要旋转画面吗？';
- $('#hintBody13').textContent=!fullAPI()&&!active?
-  '此浏览器不支持全屏。可单独旋转画面，或收起工具栏。':
-  quarter?'可继续旋转，或恢复为系统方向。':active?'可在全屏下单独旋转画面。':'旋转无需全屏，右上角「旋转」可随时调整。';
- reset16.hidden=!quarter&&!heldTurn;
- hintFull.querySelector('span').textContent=combined?'横屏并全屏':fullKey.getAttribute('aria-label');
- hintFull.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
- hintLater.textContent=quarter||exit?'保持当前':'直接看展';hintOnly.hidden=!combined;
- if(document.activeElement?.hidden)hintLater.focus({preventScroll:true})
-}
-let turnTicket16=0;
 function turnPage16(q,notice){
  turnTicket16++;
  dismissTip();stop();
@@ -4091,32 +4107,23 @@ function turnPage16(q,notice){
  window.dispatchEvent(new Event('resize'));
  camera.tan=(viewW<viewH?.82:.615)/zoom;
  dirty=force=true;
- if(notice)toast(notice,2300)
+ if(notice)toast(notice,1900)
 }
-left16.onclick=()=>turnPage16(quarter-1,'已向左旋转 · 右上角可恢复方向');
-right16.onclick=()=>turnPage16(quarter+1,'已向右旋转 · 右上角可恢复方向');
-reset16.onclick=()=>{releaseTurn();turnPage16(0,'已恢复跟随系统方向')};
-function showTip(manual=false){
- fullState(false);
- if(!ready||!welcome.hidden||fullPending)return;
- if(!manual&&(watching>=0||rolling||visit||fullNode()||displayFull.matches||simple()))return;
- if(document.pointerLockElement)document.exitPointerLock();
- stop();entryFocus=document.activeElement;syncQuestion();
- welcome.hidden=false;document.body.classList.add('ask15');
- try{welcome.showModal()}catch{
-  welcome.setAttribute('open','');document.body.classList.add('legacyAsk15');
-  hintFull.focus({preventScroll:true})
+function adjustDisplay17(action,direction){
+ if(mode==='gear')resume();
+ dismissTip();
+ if(action==='full'){full();return}
+ if(action==='wide17'){
+  if(viewH>viewW&&fullAPI()&&!fullNode()&&!simple())full(true);
+  else if(viewH>viewW)turnPage16(1,'已横屏 · 可在「探索」中恢复');
+  return
  }
-}
-function welcomeStart(){
- // Ask once for this page entry. In-page travel and viewport changes never reopen it.
- if(document.hidden){
-  const resumeEntry=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resumeEntry);showTip()}};
-  document.addEventListener('visibilitychange',resumeEntry)
- }else showTip()
+ if(action==='restore17'){releaseTurn();turnPage16(0,'已跟随系统方向');return}
+ turnPage16(quarter+(direction==='left'?-1:1),'已旋转 · 在「探索」中调整方向')
 }
 function respondTurn(){
- if(!welcome.hidden)syncQuestion();
+ if(viewH<=viewW||quarter||fullNode())dismissTip();
+ syncDisplay17();
  clearTimeout(turnTimer);
  turnTimer=setTimeout(()=>{
   if(!ready)return;
@@ -4134,35 +4141,18 @@ function releaseTurn(){
  if(heldTurn){heldTurn=false;try{window.screen.orientation.unlock()}catch{}}
 }
 for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{
- if(fullNode()!==pageRoot)releaseTurn();
+ if(fullNode()!==pageRoot){turnTicket16++;releaseTurn()}
  else dismissTip();
  fullState();respondTurn()
 });
 displayFull.addEventListener?.('change',()=>{if(displayFull.matches)dismissTip()});
 window.addEventListener('pagehide',releaseTurn);
-welcome.oncancel=e=>{e.preventDefault();dismissTip()};
-welcome.addEventListener('keydown',e=>{
- if(e.key==='Escape'){e.preventDefault();dismissTip()}
- else if(e.key==='Tab'){
-  const cycle=[left16,right16,reset16,hintLater,hintFull,hintOnly,$('#closeHint15')].filter(b=>!b.hidden);
-  e.preventDefault();
-  const i=cycle.indexOf(document.activeElement);
-  cycle[i<0?(e.shiftKey?cycle.length-1:0):(i+(e.shiftKey?-1:1)+cycle.length)%cycle.length].focus()
- }
- e.stopPropagation()
-});
-for(const type of ['pointerdown','click','wheel','keydown'])document.addEventListener(type,e=>{
- if(!welcome.hidden&&!welcome.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
-},true);
-hintLater.onclick=$('#closeHint15').onclick=dismissTip;
-hintFull.onclick=()=>full(!hintOnly.hidden);
-hintOnly.onclick=()=>full(false);
 async function full(rotate=false){
  if(fullPending)return;
  dismissTip();
  if(simple()||(!fullNode()&&!fullAPI())){
   document.body.classList.toggle('lite13');fullState(false);
-  toast(simple()?'已收起工具栏 · 点右上角恢复':'已恢复界面',3100);return
+  toast(simple()?'已收起工具栏 · 点「探索」恢复':'已恢复界面',3100);return
  }
  fullPending=true;
  try{
@@ -4175,8 +4165,8 @@ async function full(rotate=false){
     fullPending=false;
     const ticket=++turnTicket16;
     const fallback=()=>{
-     if(ticket!==turnTicket16||fullNode()!==pageRoot||viewW>=viewH||!welcome.hidden)return;
-     turnPage16(1,'已横屏并全屏 · 右上角可恢复方向')
+     if(ticket!==turnTicket16||fullNode()!==pageRoot||viewW>=viewH)return;
+     turnPage16(1,'已横屏并全屏 · 可在「探索」中恢复')
     };
     if(!mayTurn())fallback();
     else{
@@ -4192,7 +4182,7 @@ async function full(rotate=false){
   }
  }catch{
   if(rotate&&viewH>viewW&&!fullNode())turnPage16(1,'已横屏 · 浏览器未允许全屏');
-  else toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可用右上角按钮重试',3400)
+  else toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可在「探索」中重试',3400)
  }finally{fullPending=false;fullState()}
 }
 function action(command){
@@ -4200,8 +4190,8 @@ function action(command){
  if(['movie','reel','definition','sound','detach','stopFilm'].includes(a)){filmAction(a);return}
  switch(a){
  case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
- case 'turn16':showTip(true);break;
- case 'warm13':resume();showTip(true);break;
+ case 'skip17':dismissTip();break;
+ case 'rotate17':case 'restore17':case 'wide17':adjustDisplay17(a,b);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
  case 'hand':spreadKeys=b==='1';applyHandSettings();break;
  case 'captions':keyLabels=!keyLabels;applyHandSettings();break;
@@ -4253,7 +4243,7 @@ function action(command){
  case 'plus':scalePhoto(1.55);break;
  case 'reset':scalePhoto(0);break;
  case 'jump':jump(jumps[+b]);break;
- case 'full':full();break;
+ case 'full':adjustDisplay17(a);break;
  case 'leap':leap();break;
  case 'crouch':crouch();break;
  case 'zoom':framing=null;zoom=zoom<1.25?2:zoom<2.5?4:1;dirty=true;break;
@@ -4352,6 +4342,7 @@ async function init(){
 }
 init()
 })();
+
 }catch(e){
  console.error('展馆加载失败',e);
  message('未能载入展馆',e.status===403?'资源服务拒绝了访问。请从艺术馆网页直接进入，允许浏览器发送网站来源。':'请检查网络连接。如果使用了限制跨站资源的隐私模式，可使用普通浏览窗口打开。');
