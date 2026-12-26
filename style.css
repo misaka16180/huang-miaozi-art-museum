@@ -21,13 +21,14 @@ body.quiet #hud button{pointer-events:none}
 #brand img{width:1.78em;height:1.78em;box-shadow:0 2px 9px #200e0833;border-radius:4px}
 small,.eyebrow{display:block;font:500 11px/1.6 var(--ui);letter-spacing:.18em;color:var(--gold)}
 #brand small{font:500 .375em/1 var(--ui);letter-spacing:.195em;color:#fff6e2;margin-top:.88em}
-#compass{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:min(30vw,362px)}
+/* Keep room for the 381px toolbar and a 25px gap on either side of the compass. */
+#compass{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:clamp(190px,calc(100vw - 2 * (var(--pad) + 406px)),362px)}
 #compass canvas{width:100%;filter:drop-shadow(0 1px 4px #0009)}
 nav,aside,#guide,#guide span{display:flex;align-items:center}
-nav,aside{gap:24px}
+aside{gap:24px}
 nav button,aside button{font-size:14px;letter-spacing:.09em;min-height:40px}
 #hud svg{filter:drop-shadow(0 1px 3px #0006)}
-nav i,#guide i{height:17px;width:1px;background:#fff6e55c}
+#guide i{height:17px;width:1px;background:#fff6e55c}
 #aim{position:absolute;top:50%;left:50%;width:14px;height:14px;border:1px solid #fff9e6c7;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 3px #0005,inset 0 0 4px #0003;display:grid;place-items:center;transition:.16s}
 #aim div{height:3px;width:3px;border-radius:100%;background:#fff;box-shadow:0 1px 3px #0009}
 #aim.found{width:23px;height:23px;border:1px solid var(--gold);box-shadow:0 0 3px #2d200b88,inset 0 0 3px #2d200b88}
@@ -105,10 +106,10 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
 .keys dl div{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
 .keys dd{margin:0;color:var(--gold);letter-spacing:.04em}
 #content iframe{border:0;width:100%;height:100%;display:block;background:#171512}
-@media(max-width:1000px){#guide{gap:11px;font-size:12px}#where span{display:none}#brand{font-size:19px}nav{gap:17px}.dest{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1000px){#guide{gap:11px;font-size:12px}#where span{display:none}#brand{font-size:19px}.dest{grid-template-columns:repeat(3,1fr)}}
 @media(pointer:coarse),(max-width:740px){
- #hud header{top:max(19px,env(safe-area-inset-top))}#brand{font-size:17px;gap:8px}#brand small{font-size:6px}nav button span,aside button span,#guide,#compass,nav i{display:none}
- nav{gap:18px}nav svg{width:19px}#where span{display:block}#where strong{font-size:17px;margin:1px 0}#where small{font-size:8px}#progress{display:none}
+ #hud header{top:max(19px,env(safe-area-inset-top))}#brand{font-size:17px;gap:8px}#brand small{font-size:6px}nav button span,aside button span,#guide,#compass{display:none}
+ #where span{display:block}#where strong{font-size:17px;margin:1px 0}#where small{font-size:8px}#progress{display:none}
  #touchMove{pointer-events:auto;display:grid;position:absolute;left:27px;bottom:calc(78px + env(safe-area-inset-bottom));width:106px;height:106px;border-radius:50%;border:1px solid #fff7;place-items:center;background:#14120d36;touch-action:none}
  #touchMove span{background:#f9f1df77;border:1px solid #fffc;border-radius:50%;width:44px;height:44px;pointer-events:none}
  #touchBtns{display:flex;position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:25px;gap:12px}
@@ -164,9 +165,29 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
 #streamSize{color:#c2d5d2;font:11px var(--mono);margin-left:8px}
 #streamBar{height:2px;position:absolute;bottom:0;left:0;background:var(--signal);transition:width .13s}
 #panel:not([hidden])~#stream,body.quiet #stream{display:none}
-#hud nav{gap:15px}
-#hud nav [data-act=desk]{border:1px solid #e2fdf942;box-shadow:inset 0 0 18px #1b232434;background:#11252970;gap:7px;border-radius:6px;padding:0 12px;min-height:35px}
-#hud nav [data-act=desk]:hover,#hud nav [aria-expanded=true]{color:var(--signal);border-color:#bbf6ed88;background:#0e2126ad}
+/* One set of dimensions and interaction states across the entire gallery toolbar. */
+#hud nav{
+ gap:2px;padding:3px 4px;border-radius:10px;
+ background:linear-gradient(110deg,#14161755,#15171780);
+ box-shadow:inset 0 0 0 1px #fff5db18;
+ -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)
+}
+#hud nav button{
+ position:relative;flex:none;min-width:42px;min-height:42px;padding:0 10px;
+ gap:8px;border:0;border-radius:7px;color:#fffbf2;line-height:1;
+ background:none;box-shadow:none;text-shadow:0 1px 3px #0007
+}
+#hud nav button svg{width:20px;height:20px;stroke-width:1.65}
+#hud nav button:focus-visible{outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){
+ #hud nav button:hover{color:#ffdfab;background:#ffe2b11a}
+}
+#hud nav button:is(:active,[aria-expanded=true]){color:#ffe1ae;background:#ffdfb028}
+#hud nav #settings18{margin-left:9px}
+#hud nav #settings18:before{
+ content:'';position:absolute;left:-6px;top:50%;transform:translateY(-50%);
+ width:1px;height:20px;background:#fff4df4d;pointer-events:none
+}
 #target.deviceAim{background:linear-gradient(90deg,transparent,#0e2429cc 9%,#0e2429cc 91%,transparent)}
 #target.deviceAim svg{color:var(--signal)}#target.deviceAim kbd{background:var(--signal)}
 #desk{position:fixed;top:clamp(85px,12vh,132px);right:var(--pad);width:348px;max-height:calc(100dvh - clamp(85px,12vh,132px) - 32px);display:flex;flex-direction:column;overflow:hidden;z-index:2;color:#f0f3f0;background:linear-gradient(113deg,#1b292af0,#0d161bf7 64%);backdrop-filter:blur(19px) saturate(112%);box-shadow:0 19px 56px #080e124a,inset 0 1px 0 #ffffff10;border:1px solid #d3ede82f;border-radius:12px;text-align:left;font:13px var(--ui);letter-spacing:.02em;overscroll-behavior:contain}
@@ -224,10 +245,8 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
 .controls #hud aside,.controls #touchBtns{visibility:hidden}
 .controls #guide{opacity:0}
 .controls #stream{bottom:32px}
-@media(max-width:1120px){#compass{width:215px}#hud nav{gap:13px}}
 @media(max-width:920px){#compass{display:none}#desk{right:16px;width:320px}.controls #target{max-width:41vw;left:29%;font-size:12px}.controls #stream{left:27%}}
 @media(pointer:coarse),(max-width:740px){
- #hud nav{gap:15px}#hud nav [data-act=desk]{padding:0 7px;min-height:34px}
  #stream,.controls #stream{bottom:auto;top:calc(77px + env(safe-area-inset-top));left:50%;font-size:11px;max-width:94vw}
  #desk .slider{min-height:38px}#desk button{min-height:33px}
 }
@@ -236,9 +255,9 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
  #desk header{padding:5px 16px 0 19px}
  #desk .tabs button{height:35px}#desk .well{padding:9px 17px 17px}
  .controls #touchMove,.controls #target,.controls #hud footer{display:none}
- #brand{letter-spacing:.05em}#hud nav{gap:13px}
+ #brand{letter-spacing:.05em}
 }
-@media(max-width:370px){#brand small{display:none}#hud nav{gap:10px}#brand{font-size:16px}#pipeline{font-size:11px}}
+@media(max-width:370px){#brand small{display:none}#brand{font-size:16px}#pipeline{font-size:11px}}
 @media(max-height:530px) and (orientation:landscape){
  #desk{top:10px;bottom:10px;max-height:none;right:10px;width:min(335px,46vw)}
  .controls nav{visibility:hidden}.controls #guide{display:none}#desk header{padding:6px 12px 0 18px}
@@ -426,8 +445,6 @@ body.controls #stream,body.controls #warning{display:none}
  .atlasFoot{margin-top:10px;padding-top:10px}
 }
 @media(max-width:1150px){
- #hud nav{gap:13px}
- #compass{width:190px}
  #atlasLive>div{padding:0 6%}
  #atlasLive b{font-size:13px}
 }
@@ -453,7 +470,6 @@ body.controls #stream,body.controls #warning{display:none}
 }
 @media(max-width:720px),(max-height:520px) and (max-width:910px){
  #panel:is([data-mode=map],[data-mode=gear],[data-mode=settings]){--top:51px}
- #hud nav{gap:12px}
  #stream,#warning{top:calc(67px + env(safe-area-inset-top));font-size:11px;max-width:95vw;width:max-content;padding:7px 11px}
  #warning{display:grid;grid-template-columns:1fr auto;gap:4px 12px}
  #warning em{grid-column:2;grid-row:1/3}
@@ -490,20 +506,15 @@ body.controls #stream,body.controls #warning{display:none}
  .viewer{--fit:.74}
  .viewer #photo{max-height:74%;margin-top:-6px}
  #radar{width:73px}
- #hud nav{gap:10px}
  #where{gap:6px}
 }
 @media(max-width:480px){
- #hud nav{gap:10px}
- #hud nav button{min-width:23px}
- #hud nav [data-act=desk]{padding-inline:5px}
  #brand small{display:none}
  #brand{font-size:16px;gap:6px;letter-spacing:.02em}
  #brand img{width:26px}
 }
 @media(max-width:375px){
  #brand{font-size:14px}
- #hud nav{gap:7px}
  #atlasLive>div{padding-inline:4px}
  #atlasLive b{font-size:10px}
  .camKeys button{padding:9px 6px}
@@ -645,11 +656,10 @@ body.controls #stream,body.controls #warning{display:none}
  #brand{align-self:flex-start;margin:8px auto 0 calc(var(--disc) + 10px);font-size:16px;gap:6px;letter-spacing:.09em;flex-shrink:1;text-shadow:0 1px 6px #21130e}
  #brand img{width:22px;height:22px;border-radius:4px}
  #brand small{display:none}
- #hud nav{display:flex;align-items:center;gap:1px;position:relative;padding:0 4px;border-radius:9px;background:linear-gradient(100deg,#12171b3d,#14171a80);border-block:1px solid #ffffff14;backdrop-filter:blur(10px)}
- #hud nav button,#hud nav [data-act=desk]{min-width:44px;width:clamp(44px,6vw,56px);min-height:46px;height:46px;gap:3px;display:flex;flex-direction:column;justify-content:center;padding:0;border:0;box-shadow:none;background:none;border-radius:7px;color:#fffbf2;text-shadow:0 1px 2px #0005}
+ #hud nav{gap:1px;padding:1px 4px}
+ #hud nav button{min-width:44px;width:clamp(44px,6vw,56px);min-height:46px;height:46px;gap:3px;flex-direction:column;padding:0}
  #hud nav button span{display:block;font:500 10px/1.15 var(--ui);letter-spacing:.08em}
- #hud nav button svg{width:20px;height:20px;stroke-width:1.65}
- #hud nav button:active,#hud nav [aria-expanded=true]{background:#ffdfb022;color:#ffe1ae}
+ #hud nav #settings18:before{left:-5px}
  #hud header #compass,#hud footer aside,#hud #guide,.keyboardOnly{display:none}
  #hud footer{position:static;display:block}
  #hud #where{position:absolute;display:flex;align-items:center;justify-content:flex-start;gap:0;top:calc(var(--st) + 8px);left:calc(var(--sl) + var(--gutter));padding:0;width:var(--disc);height:var(--disc);color:#fffaeb;min-width:0}
@@ -720,7 +730,6 @@ body.controls #stream,body.controls #warning{display:none}
 
 @media (pointer:coarse),(max-width:740px){
  #hud header:has(#castTrail:not([hidden])){justify-content:space-between}
- #hud nav button:focus-visible{outline-offset:-2px}
  .projecting #hud #target{display:none}
  #desk .well,.bio,.kit,#content{-webkit-overflow-scrolling:touch}
  #panel{padding:var(--st) var(--sr) var(--sb) var(--sl)}
@@ -869,7 +878,7 @@ body.controls #stream,body.controls #warning{display:none}
  .reader .viewer .pager,.reader .viewer .zoomtools button{min-width:38px}
  .reader .viewer .zoomtools{gap:1px}
  .reader .viewer .zoomtools button[data-act=reset]{min-width:54px;font-size:12px}
- #hud nav button,#hud nav [data-act=desk]{width:43px;min-width:43px}
+ #hud nav button{width:43px;min-width:43px}
  .atlasColumns .areaMenu{grid-template-rows:auto 1fr}
  .areaMenu #piece>div{gap:3px}
  .areaMenu #piece button{font-size:11px;padding-inline:5px}
@@ -1050,18 +1059,11 @@ body:has(#warning:not([hidden])) #welcome13{visibility:hidden}
 }
 @media(max-width:330px){#display17 #pose17{display:none}}
 
-/* Standalone settings affordance, separated from the four gallery actions. */
-#hud nav #settings18{position:relative;flex:none;min-width:36px;min-height:42px;margin-left:7px}
-#hud nav #settings18:before{content:"";position:absolute;left:-9px;top:50%;transform:translateY(-50%);width:1px;height:19px;background:#fff4df59;pointer-events:none}
-#hud nav #settings18 svg{width:22px;height:22px;stroke-width:1.55}
+/* The compact interface still needs its restore button. */
 body.lite13 #hud nav #settings18{margin-left:0}
 body.lite13 #hud nav #settings18:before{display:none}
-@media (pointer:coarse),(max-width:740px){
- #hud nav #settings18{margin-left:9px;min-width:44px}
- #hud nav #settings18:before{left:-5px;height:22px;background:#fff4df42}
-}
 @media(max-width:312px){
- #hud nav button,#hud nav [data-act=desk],#hud nav #settings18{min-width:0;width:calc((100vw - 96px)/5)}
+ #hud nav button{min-width:0;width:calc((100vw - 96px)/5)}
 }
 .kit section{min-width:0}
 .kit:is(.prefs18,.explorer18){column-gap:clamp(10px,2vw,24px);align-items:stretch}
