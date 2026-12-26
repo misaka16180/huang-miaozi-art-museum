@@ -400,7 +400,7 @@ for(let row=0;row<52;row++){
 }
 let refresh=true,trip=0,fanTime=0;
 angles[7]=1.5095;angles[11]=-1.5095;
-function tick(dt,eye){
+function tick(dt,eye,guided=false){
  let changed=false,lit=false;
  function ease(a,b,s=8,epsilon=.001){
   if(a===b)return a;changed=true;
@@ -410,7 +410,7 @@ function tick(dt,eye){
  const auto=state.mode==='auto';
  // Egress and anti-pinch ranges both exceed the collision skin (.212 m).
  const leaving=eye[2]<=44.7534&&dx<1.81&&dz<1.52;
- if(auto&&dx<2.25&&dz<2.62||leaving)trip=.96;
+ if((auto||guided)&&dx<2.25&&dz<2.62||leaving)trip=.96;
  else trip=Math.max(0,trip-dt);
  const open=state.mode==='open'||trip>0||dx<1.85&&dz<.42;
  const target=open?0:1.5095;
@@ -2192,7 +2192,7 @@ function syncFilm(){
  $('#target').classList.toggle('screenAim',onScreen);
 }
 function meters(){
- const t=reel.currentTime||0,n=reel.duration||249.8;
+ const t=seekResume??(reel.currentTime||0),n=reel.duration||249.8;
  const playing=!reel.paused&&!reel.ended;
  if(!rolling)return;
  $('#playReel use').setAttribute('href',playing?'#pause9':'#play9');
@@ -2239,7 +2239,7 @@ reel.onerror=()=>{
 };
 function stopFilm(power=true){
  if(!rolling)return;
- filmTime=reel.ended?0:reel.currentTime;rolling=false;reel.pause();reel.removeAttribute('src');reel.load();reel.hidden=true;
+ filmTime=reel.ended?0:(seekResume??reel.currentTime);seekResume=null;rolling=false;reel.pause();reel.removeAttribute('src');reel.load();reel.hidden=true;
  motor.film(null);if(power)S.tv=false;syncFilm();force=dirty=true
 }
 function screenView(){
@@ -2258,7 +2258,7 @@ function playIntro(visit=false){
   screenView()
  }
  if(rolling){
-  if(reel.error)loadFilm(reel.currentTime||filmTime);
+  if(reel.error)loadFilm(seekResume??reel.currentTime);
   else if(reel.paused){if(reel.ended)reel.currentTime=0;playFilm()}
   else reel.pause();
   return
@@ -2274,7 +2274,7 @@ function filmAction(a){
  if(!rolling)return;
  if(a==='definition'){
   reelLevel=reelLevel===720?1080:720;
-  const t=reel.currentTime||seekResume||0;loadFilm(t,!reel.paused||!!reel.error)
+  const t=seekResume??reel.currentTime;loadFilm(t,!reel.paused||!!reel.error)
  }else if(a==='sound'){
   if(!reel.volume){reel.volume=.5;reel.muted=false}else reel.muted=!reel.muted
  }else if(a==='detach'){
@@ -2443,7 +2443,7 @@ function doorCollision(x,z){
  return [x,z]
 }
 function roomFrame(dt){
- if(room.tick(dt,camera.eye))dirty=true;
+ if(room.tick(dt,camera.eye,!!leaving))dirty=true;
  if(slideAuto&&S.tv&&(slideTimer+=dt)>9){advance(1,true);if(!desk.hidden)paintDesk(true)}
 }
 
@@ -2500,12 +2500,32 @@ function relocate(x,z,h,y,p){
  stop();[x,z]=free(x,z);
  viewHeight=h;camBase=h+altitude(x,z);lift=vertical=queued=landed=0;camera.eye=[x,camBase,z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume()
 }
-let leaving=false;
-function exitWalk(){
- if(!ready)return;
+let leaving=0,entryHint=null;
+const gateControls=[...document.querySelectorAll('[data-act="exit"]')];
+function beyondDoor(){
+ const [x,,z]=camera.eye;
+ return z>44.7534||gardenMode(x,z)
+}
+function gateHint(){
+ const incoming=beyondDoor();
+ if(entryHint===incoming)return;
+ entryHint=incoming;
+ const label=incoming?'入馆':'出馆';
+ for(const el of gateControls){
+  el.title='从感应门'+label+' End';el.setAttribute('aria-label','从正门'+label);
+  const span=el.querySelector('span');if(span)span.textContent=label;
+  el.querySelector('use').setAttribute('href',incoming?'#enter9':'#out')
+ }
+}
+function exitWalk(incoming=beyondDoor()){
+ if(!ready||leaving)return;
  if(!desk.hidden)showDesk(false);
- relocate(3.7372,42.62,1.54,pi,-.024);
- leaving=true;toast('正从感应门出馆 · 转身或移动可接管')
+ if(rolling)stopFilm();
+ const z=camera.eye[2],near=Math.abs(camera.eye[0]-3.7372)<.6;
+ const start=incoming?(near&&z>=45.2&&z<49.4?z:48.55):(near&&z>42.1&&z<=44.4?z:42.62);
+ relocate(3.7372,start,1.54,incoming?0:pi,-.024);
+ leaving=incoming?-1:1;
+ toast('正从感应门'+(incoming?'入馆':'出馆')+' · 转身或移动可接管')
 }
 function jump(k){
  if(k==='entry')return relocate(3.57,49.36,1.53,.043,.036);
@@ -2612,6 +2632,7 @@ function compass(){
  g.fillStyle='#ffe3a1';g.beginPath();g.moveTo(0,34);g.lineTo(-7,22);g.lineTo(7,22);g.closePath();g.fill();g.restore()
 }
 function hud(){
+ gateHint();
  let i=outsideLocation(camera.eye[0],camera.eye[2]);if(i<0)i=area(camera.eye[2]);
  if(i!==zone){
   zone=i;const fresh=!visited.has(i)&&watching<0;if(watching<0){visited.add(i);store()}
@@ -2678,13 +2699,13 @@ function detect(id,actor){
  setTarget(o||null)
 }
 function stop(){
- leaving=false;
+ leaving=0;
  previousTap=joystickUp=-1e4;padBoost=false;boost='';
  aboutWalk(0,false);keys.clear();stick=[0,0];drag=null;speedX=speedZ=0;focus=false;$('#touchMove span').style.transform='';
 }
 function crouch(){viewHeight=viewHeight<1.08?1.58:.69;dirty=true;$('#touchBtns button').textContent=viewHeight<1.08?'起':'蹲'}
 function rotate(dx,dy,f=.0025){
- if(dx||dy)leaving=false;
+ if(dx||dy)leaving=0;
  camera.yaw+=dx*f/Math.pow(zoom,.75);camera.pitch=lim(camera.pitch-dy*f/Math.pow(zoom,.75),-1.542,1.542);dirty=true;lastMove=performance.now()
 }
 // Camera base follows the floor. Ballistic displacement is integrated separately.
@@ -2755,10 +2776,10 @@ function frame(now){
  }
  if(k('KeyQ')||k('KeyZ'))viewHeight=lim(viewHeight+(k('KeyQ')-k('KeyZ'))*dt*1.45,.24,3.01);
  let [x,h,z]=camera.eye,run=k('ShiftLeft')||k('ShiftRight')||!!boost||padBoost&&stick[1]<-.26,gain=(focus||scope?.49:viewHeight<1?.92:run?1.84*rush:1.84)*pace;
- if(leaving&&(forward||side||z>=49.12||lift>0||focus))leaving=false;
+ if(leaving&&(forward||side||(leaving===1?z>=49.12:z<=42.54)||lift>0||focus))leaving=0;
  const v=gain/Math.max(1,Math.hypot(forward,side)),a=1-Math.exp(-dt*15);
  let c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
- speedX+=((c*side+s*forward)*v-speedX)*a;speedZ+=((leaving?2.18:(s*side-c*forward)*v)-speedZ)*a;
+ speedX+=((c*side+s*forward)*v-speedX)*a;speedZ+=((leaving?leaving*2.18:(s*side-c*forward)*v)-speedZ)*a;
  let speed=Math.hypot(speedX,speedZ);
  if(speed<.015){speed=0;speedX=speedZ=0}
  if(!speed||now-lastHUD>=48)aboutWalk(speed,run);
@@ -3229,7 +3250,7 @@ function reader(o,idx=0){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['介绍片播放或暂停','K'],['从正门出馆','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，按 E 后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
@@ -3359,7 +3380,7 @@ async function init(){
    if(jumps.includes(route[0]))jump(route[0]);
    if(route[0]==='screen'||route[0]==='film')screenView();
    if(route[0]==='console')relocate(3.81,40.445,1.102,pi,-.06);
-   if(route[0]==='exit')exitWalk();
+   if(route[0]==='exit')exitWalk(false);
    if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
   }
   flow.finish();render(true,false);requestAnimationFrame(frame);
