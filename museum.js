@@ -29,6 +29,8 @@ function schedule(){
  if(!scheduled){scheduled=true;requestAnimationFrame(paintStatus)}
 }
 function setGroup(k){
+ if(k==='archiveA00')return '原尺寸图 · 登香山西城楼';
+ if(k==='fieldA00')return '现场合成 · 登香山西城楼';
  if(k==='console9')return '报告席一体机';
  if(k.startsWith('field'))return '现场合成';
  if(k.startsWith('edition'))return '期刊封面';
@@ -105,7 +107,9 @@ function reason(e){
  if(!navigator.onLine||e.message==='offline')return '设备离线';
  if(e.message?.includes('校验')||e.message?.includes('长度'))return '文件校验失败或传输不完整';
  if(e.name==='TypeError'&&/fetch|network|load|stream/i.test(e.message))return '连接中断或浏览器拦截';
- return '数据读取或解码失败'
+ if(e.name==='EncodingError'||/decode|图像|解码/i.test(e.message||''))return '图片解码失败';
+ if(e.name==='RangeError'||e.name==='QuotaExceededError')return '设备可用空间不足';
+ return '资源读取失败'
 }
 function issue(k,e,again){
  const id=e.asset||k,old=faults.get(id);
@@ -346,16 +350,23 @@ try{
  const [data,devices]=await Promise.all([required('index',()=>unpack(indexFile,'index')),required('rig',()=>unpack(deviceFile,'rig'))]);
  window.SYS=devices;
  const files=filesIndex=data.objects;
- const library={"files":{"originalA00":["ze6c7a7cc02669-000.webp","/3Q2aCvICk4nm+tDwUDQXJnyjIL3G0r9pi8JHsgTGeo=",5186062],"artA00":["ze6c7a7cc02669-001.webp","lOjiuu46AHzhFp/N+Wi2jmAHvFszxQZParZMPgOz2HM=",139348],"originalI00b":["ze6c7a7cc02669-002.webp","8Fx/+ppMvnXnnvQZMhiOyf3Dnbl33+cJoq4tEAeEDdE=",2406368],"artI00b":["ze6c7a7cc02669-003.webp","/6l4YTb0CW/VwJJqCjMkEOmV7p8LgyflpD/kNjJIw0s=",302550],"originalI01a":["ze6c7a7cc02669-004.webp","eKS0Z/94xsnyK5FQIaOc930vitWi1HzIyqyBVKgmums=",3413754],"artI01a":["ze6c7a7cc02669-005.webp","p9y0V3cCT92Jd+TwlVIty0/x1Af+CZBmlmnwsxqWZYY=",488598],"originalI01b":["ze6c7a7cc02669-006.webp","pS9HkvpX76xWT/zaaoU89C8gLWICKP5yVhqkCXCGjJU=",955418],"artI01b":["ze6c7a7cc02669-007.webp","r6BYObVH9FbK7I8SxqlrjDmhPg68V568S5iXV93c59o=",214588],"originalI02a":["ze6c7a7cc02669-008.webp","zXHQIAHl49kCJFXnxGEc7KJheV0Q5MWYRtoY8x1dbwc=",392434],"artI02a":["ze6c7a7cc02669-009.webp","KDHIvvx2/1qWyg5k6HjdAPdnpmTcOCMMhURJXGorsCk=",228096],"originalI02b":["ze6c7a7cc02669-010.webp","a+sWiCp8Fh2BBgn0mK5ulpGfQDJKx1xRRG3hdND0wRA=",1293788],"artI02b":["ze6c7a7cc02669-011.webp","YJxrILkYdwA3VrIeyOt3za2FmPov8FlXRgZoYky2HnY=",130552],"originalI03a":["ze6c7a7cc02669-012.webp","5Ugm3ESNfxSnSYcCRFC6n+dVX3A8Z84ADYxCvaetHlk=",502524],"artI03a":["ze6c7a7cc02669-013.webp","QoBXKFgbhXNSdMxEqVee2WEokbut1m87BCexm+HFwsI=",80276],"originalI05b":["ze6c7a7cc02669-014.webp","Z/6BQSj9VE5S53wpnv7YVfeIG7HviknxK0sm0RiR0Vs=",4119990],"artI05b":["ze6c7a7cc02669-015.webp","eCRAib9VGGwTHxJwwLh1fTbaibM+S8qVK/X1Sj3SM5U=",263108],"originalI06a":["ze6c7a7cc02669-016.webp","qG0BbbGgt/pa/CqWdkkfjVP3khjzAql2iFwJW42ErBA=",897704],"artI06a":["ze6c7a7cc02669-017.webp","X+31lat33+7yeP1hOpq+kE/pCzAcEyo0sXaFWmn3ytM=",124804],"originalI06b":["ze6c7a7cc02669-018.webp","5u5Dp59uDPvOGtFUKEc6jWqHVAJs6idF7eBEvIR1Qvg=",1464258],"artI06b":["ze6c7a7cc02669-019.webp","l0aQzwR7E/PdaU2cACRBH5KEzv47013JyiYUD1iVTkw=",167824],"originalI07a":["ze6c7a7cc02669-020.webp","B1Mb+N3IR3VyxeXMcy4S0BjYAvq9cRTd+m8W4NKgu3c=",2063278],"artI07a":["ze6c7a7cc02669-021.webp","OrrmujGjWF/6+decwfUMp0O4aF2lgYRpGQ38dvaRVrw=",253730],"originalI07b":["ze6c7a7cc02669-022.webp","qRlTbX+4TJ/L+W64JBFOjqa3a04TRA8X02is2dsW0eM=",2244430],"artI07b":["ze6c7a7cc02669-023.webp","1inTtWsMr2NP2q1oyrCZiW+L1kOUiPR9QILh8seFa4c=",106806],"originalI08a":["ze6c7a7cc02669-024.webp","Xgs/PvNzv16IXq4m/5E7Y6iZefzrxQFGRwxNpmiFHmo=",937516],"artI08a":["ze6c7a7cc02669-025.webp","LezLAwBt7hq5qOuZ799ai6iK1kMpT83iSLqH0oOPs1g=",120050],"originalI08b":["ze6c7a7cc02669-026.webp","lt3bBkG5+2dZJNksjGUjrWf9nOA+qNaAydTnX+utHH0=",2682106],"artI08b":["ze6c7a7cc02669-027.webp","EAuAD/8O0qcEjrbOp4U+RceBoY4TQtGPsldKqNcurWE=",322630],"originalI09a":["ze6c7a7cc02669-028.webp","FQyu3HfI//m+1cB7BmolT1jrCzacBVoTyftJlQ83Kgo=",2302868],"artI09a":["ze6c7a7cc02669-029.webp","Z7ktkz0az0EYpacINKDBPMl1jtp9g/6HrENryDLd7Eg=",475210],"originalI09b":["ze6c7a7cc02669-030.webp","ozcvgaeVVtRZWLkwZBxfnQ8oeLCBC6GVGGGl8vKzRPc=",1559452],"artI09b":["ze6c7a7cc02669-031.webp","7ZLEappURnBZEtYGdONRpswC3A7S2ysNlg3uFG4yTXo=",129476],"originalI10a":["ze6c7a7cc02669-032.webp","9wwos42jI5ZFixdE+MreK/WvvYgX5uxWWdfpMOlrDAY=",677932],"artI10a":["ze6c7a7cc02669-033.webp","G3oPs7YUhl1qRbchnGUJXETHWrEXpaHWXID7YFq3nT0=",82894],"originalL01":["ze6c7a7cc02669-034.webp","9lGKX7k+GWfW9pTj2ZXcpahv2FyNhcJFh7SKiN3nvMU=",1069774],"artL01":["ze6c7a7cc02669-035.webp","mtAx+nuq4yd7eDVUNv2WU7TfW7Q1xZxerQc10eSCqLI=",113138],"originalL02":["ze6c7a7cc02669-036.webp","XsTwj6J+DhO1Tx77hqHVkNfphZUziqT/GLAqWeZyLqc=",764770],"artL02":["ze6c7a7cc02669-037.webp","H3FOSUnspKg0epC+eLAnpzdkhETU+2aqFDt9d51wZzM=",259850],"originalL03":["ze6c7a7cc02669-038.webp","BuW+DD2RDP0Eg0rsDvonBKpycPGXXl3AMIy60ClxC+s=",956464],"artL03":["ze6c7a7cc02669-039.webp","+QfGvYlaQdT5mp87PD27jIyvfL67PU/pCAiQz394of4=",118126],"originalL04":["ze6c7a7cc02669-040.webp","A4BTYMBnog2JqEu90sPV32m5LPplK/veS1HFOyMLdWc=",269510],"artL04":["ze6c7a7cc02669-041.webp","UU4wuV9Q0BUoAMzElrwLsGecbk+BDaZDfx9ZpqhYQLM=",205362],"originalL05":["ze6c7a7cc02669-042.webp","LFj6B40MXNjlm+vp6sUvR2PdR4+/LHEdtRCkw4OAouQ=",759680],"artL05":["ze6c7a7cc02669-043.webp","EBfxchIBS3Rs+t2HA9BUOdhR+9urhroVZRSvw3Ph2oQ=",81286],"originalL06":["ze6c7a7cc02669-044.webp","29Au4UOt6a/VL8BLCV0DUiYQmmF/x0+NPGYDsxRbyH0=",357446],"artL06":["ze6c7a7cc02669-045.webp","+PjMGkY6LaGhYpAPWu/l7kD95Me9Ges7cd58Ro4LMmw=",276024],"originalL07":["ze6c7a7cc02669-046.webp","iadFopRULdoHdaw7pqemekWaX9xF9u755qqX1WZaxYU=",2011004],"artL07":["ze6c7a7cc02669-047.webp","ZhvHh3NHEXPB8omn0DPrnDRXbJFYlX0v84MGI3XAmZY=",89914],"originalL08":["ze6c7a7cc02669-048.webp","ErV+g7WSz2aYAO1UDr1MJaTb6Agrr1eFVPG3pFi29DY=",869526],"artL08":["ze6c7a7cc02669-049.webp","XigEa31iKnCQq1QYU2XyBSUN6tye2iy/tDrbfmgH80g=",122208],"originalL09":["ze6c7a7cc02669-050.webp","rq7CRBiBFfS+U+4xfJ2cOTwzEF0VV5eUeQNRPJNmUNc=",667382],"artL09":["ze6c7a7cc02669-051.webp","w1Ga290DxwerLfyH1M9hVMl0qKpSkj7mKnE8sAKxL+4=",191682],"originalL10":["ze6c7a7cc02669-052.webp","kXQHFn8Qoz3VjXCzfMvbDIB5pZXKOhOTJDh2zhQwIDI=",222072],"artL10":["ze6c7a7cc02669-053.webp","svB+M3YIt0hg8jvBHspwIEmvYsd98OBopFBCoABSmr8=",129944],"originalL11":["ze6c7a7cc02669-054.webp","vsRL+A4ss984Htu6bhZWh+hN+KAD8c19k6gPOZcS7Ng=",990110],"artL11":["ze6c7a7cc02669-055.webp","vFY0aFEp4mocKdA3+qbI/x++MMgarwhiwq7Gsp9Q7Ak=",348440],"originalL12":["ze6c7a7cc02669-056.webp","fOE5xLn2YcgO7QuONjIa7u8Vg3kykKA+Up1AL8sodmE=",406072],"artL12":["ze6c7a7cc02669-057.webp","lkFA7F9DnS0sHDz8rujZ+hsYkW+dDZznxwQA9tPtMEc=",151536],"originalL13":["ze6c7a7cc02669-058.webp","Cl047V21BSBn+5ffQjg9/9DV6CBnQsFHN3YmKKtzR5Q=",1091396],"artL13":["ze6c7a7cc02669-059.webp","B1kyDaKwixknjHdRTmjFC/elVnGMd3EFX80K3HFA5kY=",250560],"originalL14":["ze6c7a7cc02669-060.webp","XVvw6LZCnXp+eF0UPFb4z8QyO7Wi4j8Y0uBFZ3CDBSo=",539252],"artL14":["ze6c7a7cc02669-061.webp","ywW/saqrmOCvxu6zLqovltWXj6Ww/e1ML5iAhCvzeFk=",306616],"originalL15":["ze6c7a7cc02669-062.webp","bc1ChDWFs0niTGYx+PNt8Sr3DrJWbAqUDHaFZP9Nt4s=",1941214],"artL15":["ze6c7a7cc02669-063.webp","aPbRtp8xKIfup1/fL+B5ZfDVRABf30XlTNYavgr/3dY=",255524],"originalL16":["ze6c7a7cc02669-064.webp","qYbgDjh04r3MPHPtqKaz1KJcSN+5BzCEqkJqeJkiqUs=",605734],"artL16":["ze6c7a7cc02669-065.webp","Sg2xGYKLD/gstTdlaWW+L7wvd9du1RX4gMljc+Iiy+Y=",460588],"originalL17":["ze6c7a7cc02669-066.webp","KCZrRFqPOqYQjTNL6qwxamFSV5TLbt+iiZTGcrFSc2o=",1901086],"artL17":["ze6c7a7cc02669-067.webp","o+rZB3comUJk53AdAebnPIqFxSEgZVfytrEdem0aheQ=",295108],"originalL18":["ze6c7a7cc02669-068.webp","oOuL5JWnj45Ssy3a9u4RImTobuhtRy8Udfl9KTriDzw=",1624486],"artL18":["ze6c7a7cc02669-069.webp","M+idijWvQ4owIE0nxZNER30ELIrfaMcpkcYiChfSjwI=",129526],"originalL19":["ze6c7a7cc02669-070.webp","D72fR6kEBkKMXsSKjLEpYtR3ZUBhGH2zV7lNtMAzJYs=",581374],"artL19":["ze6c7a7cc02669-071.webp","xk5uznYQpgiFbrC0rA7CnDY/0+N069dh3nbTpVG4V08=",445272],"originalL20":["ze6c7a7cc02669-072.webp","l2YxFx12yYCAPlmyBckLbAl9IluLzbobT3byf/vDqvI=",639420],"artL20":["ze6c7a7cc02669-073.webp","c9EcLohbEGIWVzOUYXylHjHxUz5P7SbggjlslEtEiAs=",339924],"originalL21":["ze6c7a7cc02669-074.webp","dzUjrGe/ORrE/4nZSo2AOb7uNRGDmmVEks3ui6q2ypY=",1776702],"artL21":["ze6c7a7cc02669-075.webp","RnAat5NBQjcYzB2olqJcmvFbhSjAYXy3r1swQ8Os2do=",183900],"originalL22":["ze6c7a7cc02669-076.webp","OiHVJrJldFHgghgbcyRWxINSrjUZDLMsFMnD/P4SZBk=",532256],"artL22":["ze6c7a7cc02669-077.webp","ZrAkvHhMZq2RAJTtp6M97uuxgXUwFsWa15Fw2Dg/Lno=",356174],"originalL23":["ze6c7a7cc02669-078.webp","3OsD3xBfPcz8wONbUl/P/w0Dos7TPLA5RLG2lAd0p6A=",694402],"artL23":["ze6c7a7cc02669-079.webp","obOvcmXXSGhB3RZj3xfYw2l/tDNenNopkHXc2rItBlM=",479466],"originalL24":["ze6c7a7cc02669-080.webp","WHwWv0nUjBiHgDpzCnCqQweRIECHUZFVQ8zK5xkXHeg=",929074],"artL24":["ze6c7a7cc02669-081.webp","QcFjK3yHSn6OsYiKgA5qcQloDRNOSsoyaiJyaqIdR3Q=",136554],"originalL25":["ze6c7a7cc02669-082.webp","YKVv8YOJFT50SVnAzwa9FvRwa7i6+hbuYsK0Md0717I=",901150],"artL25":["ze6c7a7cc02669-083.webp","fPtqa3Fg3G2NKhD266gOg3RgGSd/5kAzIe0D35Q65E0=",91668],"originalP1b1":["ze6c7a7cc02669-084.webp","h6nBJSCOQgtBgnWTGKk3XZCstz2KzkroBbbCtZYSmD8=",415792],"artP1b1":["ze6c7a7cc02669-085.webp","LR8f3HPv5DK324vnK9rB7AyTcanosi/dSIaVFSESV5w=",114328],"originalP1b2":["ze6c7a7cc02669-086.webp","MvJii/chNsUhlPF47UftSIpNZeVdsBSNZOxCQ4tsfi8=",1185124],"artP1b2":["ze6c7a7cc02669-087.webp","c0/bpMnOJnZfrtwrKwCjDeF+dIqpTcj3zLoVglBB7Js=",246812],"originalP1f1":["ze6c7a7cc02669-088.webp","N71LoAEbtQjiT4kQqUNh7xuWf1oORhvPDuV6AwoW2SM=",722476],"artP1f1":["ze6c7a7cc02669-089.webp","Vqa7NbHK8H2aSW0CxRIGVRENDnx7bgxUyG4eCJ7Y1ro=",144444],"originalP2b1":["ze6c7a7cc02669-090.webp","GrWFe41Ki9Xz0PpvBwizOfFh3whM3719dHsZxpLqw7w=",219036],"artP2b1":["ze6c7a7cc02669-091.webp","U6SvqU5el4HNmYQXIL6F1/zj1pKjawP1fkvd6iRXS9k=",153408],"originalP2b2":["ze6c7a7cc02669-092.webp","QJeOyX4JS0+Wa0s8hPQU4cIg+dEVPqwXeKlPdsN5WGE=",481508],"artP2b2":["ze6c7a7cc02669-093.webp","L1nVvZ7YIedHmbweaS6XoCOjEDm6WuCXy2DAXmD1ygI=",271048],"originalP3b1":["ze6c7a7cc02669-094.webp","MMKMdE9vNkkcDknjoQw7fvH5Fhteyn/SEjhYvvZFEb0=",636990],"artP3b1":["ze6c7a7cc02669-095.webp","VD/TBSsQMN718PfIVJTExE7+221MJlG+hAbpW3ec//Y=",79056],"originalP3b2":["ze6c7a7cc02669-096.webp","Lqu3yjiNK3f80lD5At+fnDAEKQjyJZxeVu4hs83YaHQ=",955568],"artP3b2":["ze6c7a7cc02669-097.webp","e8oXRr3IvWT2hrB3AXXDsotxfPtFE0+nkloF7czAAJw=",102862],"originalP3f1":["ze6c7a7cc02669-098.webp","Sdn2hHvXkfVjvVFjScBbWJyp/NqMZM8LRe1hlkeiZhU=",710898],"artP3f1":["ze6c7a7cc02669-099.webp","3fX7xd2ol7JJVfbpwO5JKN+I1vJvWJmCjmJ9OG0s6Zo=",83944],"originalP3f2":["ze6c7a7cc02669-100.webp","IXKJBTTO9fCaOML3b1zzogwkCoKRfAJjV0FgzOqpGMs=",1963406],"artP3f2":["ze6c7a7cc02669-101.webp","8zFjlTtKNmSaDVKWI30gUai/+9S92cKajQAYypd8UZ0=",95138],"originalP4b1":["ze6c7a7cc02669-102.webp","6dgCjGjXhVD3SSPJGoXM2Jhqg9CoXo9Cca8Uh9fNMl4=",2304066],"artP4b1":["ze6c7a7cc02669-103.webp","RzJjpS8Zey6UVu04EpJniNS8ONsW4Av094of9whzdcQ=",107748],"originalP4f1":["ze6c7a7cc02669-104.webp","Yjz6qB/tPWGVB3DvPN+98V0c99P1vsQbHihjhSUvqaU=",1401222],"artP4f1":["ze6c7a7cc02669-105.webp","ZlT3aKhigvogeOVc1leBCNjc6RJxPttpn9MjSr0qQSc=",72620],"originalP4f2":["ze6c7a7cc02669-106.webp","3dDzYScWyR9RV9hCMvvS4XqoERYQetghx1/pZF9Kaw4=",1512744],"artP4f2":["ze6c7a7cc02669-107.webp","OOww6p6zSScsL5xTaPJAsj5jgXcksaC4PTq8WH4pWzA=",175274],"originalP5a1":["ze6c7a7cc02669-108.webp","5tEaQ+THWieJv+k2dYwPjfdxv5t4sl8tjgkphFdHVJ4=",3402492],"artP5a1":["ze6c7a7cc02669-109.webp","xS0xKiNBiIOLd/eDOhyQga3cBa+I5mvMvZabKeSjXqw=",226578],"originalP5a2":["ze6c7a7cc02669-110.webp","z37FtEsWQhqnOV7KtCZdBimRWbdlbUh9ysEwaZWgbB4=",1177562],"artP5a2":["ze6c7a7cc02669-111.webp","b+9mW+sVHqY7PTs/FmRhUm7Y2kzo75z02Vq7hUgOs2g=",112920],"originalP5b1":["ze6c7a7cc02669-112.webp","6Lex7KXC50HI9cTFs/B7Ofst+M3frgq6PEuKK9j6Eos=",977996],"artP5b1":["ze6c7a7cc02669-113.webp","EMh06HEqtaQdmODMlgjujDTcbaTx58eavnlKk0dwJMM=",81732],"originalP5b2":["ze6c7a7cc02669-114.webp","tw+rALU8Myf1KTftWNLyzHqYiAYrONmZD6/SdqWdaSk=",2334208],"artP5b2":["ze6c7a7cc02669-115.webp","4r//bLwc329dEZX1RqyKpSjTq5yu+1zn5gxjMKCQnCA=",122674],"originalP6a1":["ze6c7a7cc02669-116.webp","EkOM/LtVLztQnS2MQ3B+wYWF5S8wj4F030aKDVPx3Rc=",5660972],"artP6a1":["ze6c7a7cc02669-117.webp","c4wEKQDM2X+kpy3ogY87stibTWPkUCMtn4x12ELNAJQ=",304512],"originalP6a2":["ze6c7a7cc02669-118.webp","ncIyd5HvxbuvhhJYGCY+8h6vgDYkJCqYg/n5kryl+oA=",1460936],"artP6a2":["ze6c7a7cc02669-119.webp","lbyU39V9DhvBGGdKktJDeo4s6vgMm6OgBH+6e4ltsTE=",254768],"originalP6b1":["ze6c7a7cc02669-120.webp","AyPjQZ2euqAdXBYncrMFNYWmmB1X91Vjsofw7nW4KbA=",536116],"artP6b1":["ze6c7a7cc02669-121.webp","PzpUhxFyNk6GZzKSRkEodnEIX9QeiDPI3yIDM60zP88=",163370],"originalR00":["ze6c7a7cc02669-122.webp","2mdBsR5eNp/d/H3bzcaAI33WkywEOR6b/76IDzcCC4k=",466532],"artR00":["ze6c7a7cc02669-123.webp","I/QXAyV9R9eZ2yy8iUfk+CqaqWe7je3IUghM2l1QJ9k=",58604],"originalR01":["ze6c7a7cc02669-124.webp","pmZ07TPxBK7B/+qFvjlQV1R4D92qyyGzwASq2DG5S3g=",813918],"artR01":["ze6c7a7cc02669-125.webp","PuJIDeXcJrlPpTxbMcfV2zCRietHtwRtmja1Ne9O8p0=",92784],"originalR02":["ze6c7a7cc02669-126.webp","cXV44tIi9A8Fey1KU4wpQlbIdjMP/iz+cdi6UJFLZK0=",466968],"artR02":["ze6c7a7cc02669-127.webp","BF1j8B04ZYZrt8EoqI3NopehxFf4mkWYEC02Hd9tz4s=",58606],"originalR03":["ze6c7a7cc02669-128.webp","dI0CRMB4hzkJFJ7t3OU2jHmGaET0oGemygAfvReqccA=",1035028],"artR03":["ze6c7a7cc02669-129.webp","DERKHT6D4biqpyDuRyPoL7HpO9RCgCVpQa54vj9h+60=",104068],"originalR04":["ze6c7a7cc02669-130.webp","nUzZJCA6rAnn3BpHcf+gY8/h9r7a5W56E4z3syDllFI=",1088568],"artR04":["ze6c7a7cc02669-131.webp","/PlCUVzfCaahz7UbTGUlvP4Aqf+qXoJYowAY9u9Vcg0=",112550],"originalR05":["ze6c7a7cc02669-132.webp","/6dOKqR0phPScjueuZRV64/OdEh8ZERi7pzM6/r6QGs=",999346],"artR05":["ze6c7a7cc02669-133.webp","9VQcstAAA1TXOlyZAo7drM63C7DfarmKXc2WwPGAgtQ=",108830],"originalR06":["ze6c7a7cc02669-134.webp","R8H/hcgXjIAOvhm8bNvHCn+ZYr7RkG/M+s4xWB9HWQw=",778114],"artR06":["ze6c7a7cc02669-135.webp","Ce0zQvaPqSbvUPSU/J61Nh5M9CUxW76r9nej7P4MN8k=",90034],"originalR07":["ze6c7a7cc02669-136.webp","4WOMToFvFfNtf5gGJCK49Y+TPBFNy1lw5U2VUqMCpoA=",1079754],"artR07":["ze6c7a7cc02669-137.webp","G6bxupxsWFVCBNrE4m/Tkc8LvkgGw0h/fgiBf38dSRQ=",138500],"originalR08":["ze6c7a7cc02669-138.webp","+irm1vyVXee0as2OAB/afwGELLD7aYdqRMu3DZj8b10=",1854012],"artR08":["ze6c7a7cc02669-139.webp","rMgCSSFJNUyu4jvBgauccf7M76Mv3d79oL1dNYbP8BA=",363162],"editionP2f1":["ze6c7a7cc02669-140.webp","UHeSPCVoYXVX1inbO52l04myyvmsHLaaAg6gy8P3QSY=",367098],"editionP2f2":["ze6c7a7cc02669-141.webp","XD8e8nk14tZmWpQ9pSOHtNITh4R9XUugJngRdFsiLgE=",291798],"video720":["ze6c7a7cc02669-142.mp4","TWBkrnh3aNJLnxW3/Znv6q/9QqVCE/37QXSxg4q2lqY=",42152329],"video1080":["ze6c7a7cc02669-143.mp4","/HPjZsRU1iMEx726eWWx3AQ96sQVUn63ysqn6AaFplw=",81789322],"console9":["panel-745f9d30784b2155.bin","dF+dMHhLIVXWocZy2bXwICnheNVsDmNur7QfYWYwISw=",183469]},"meta":{"A00":["《黄苗子艺术馆》折页 · PDF 第 8 页",[9600,3989],[[5148,1992]],null,"书法墙的正文采用馆方折页图版，外缘保留现场装裱。可切换现场合成查看原有拍摄版本。"],"I00b":["展品移交表 · 序号 71",[4288,4291],[[2365,3028]],null,null],"I01a":["展品移交表 · 序号 67",[3985,3979],[[2706,2419]],null,null],"I01b":["展品移交表 · 序号 79",[2899,2899],[[1829,1894]],null,null],"I02a":["《黄苗子卷·绘画集》 · PDF 第 159 页",[1782,1779],[[827,841]],"墨荷","2003 年作。"],"I02b":["《黄苗子卷·绘画集》 · PDF 第 108–109 页",[5293,2775],[[2482,1848]],"枫叶",null],"I03a":["《黄苗子卷·书法集》 · PDF 第 128–129 页",[3653,1907],[[2180,1129]],null,null],"I05b":["展品移交表 · 序号 66",[2903,4878],[[2346,3546]],null,null],"I06a":["展品移交表 · 序号 81",[2730,4023],[[1676,2480]],null,null],"I06b":["展品移交表 · 序号 80",[2415,3557],[[1791,2249]],null,null],"I07a":["展品移交表 · 序号 53",[2515,3711],[[1791,2457]],null,null],"I07b":["展品移交表 · 序号 74",[2390,5095],[[822,4076],[822,4092]],null,null],"I08a":["展品移交表 · 序号 77",[1950,3754],[[1334,2480]],null,null],"I08b":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2739,4020],[[2143,2557]],null,null],"I09a":["展品移交表 · 序号 49",[2199,3254],[[1370,1824]],null,null],"I09b":["展品移交表 · 序号 46",[2152,4292],[[816,3307],[819,3307]],null,"中间的题款与两侧大字可以对读。转角处另有《荷花蜻蜓》展签，画集对应作品见 R07。"],"I10a":["展品移交表 · 序号 45",[1814,3600],[[674,2756],[664,2756]],null,null],"L01":["展品移交表 · 序号 56",[2092,4033],[[1679,3376]],null,null],"L02":["《黄苗子卷·绘画集》 · PDF 第 180 页",[2401,2392],[[1342,1602]],null,"2007 年作。"],"L03":["展品移交表 · 序号 44",[1731,3328],[[709,2756],[708,2756]],null,null],"L04":["《黄苗子卷·绘画集》 · PDF 第 141 页",[1452,1444],[[827,988]],null,"2000 年作。"],"L05":["展品移交表 · 序号 55",[2283,4419],[[1789,3376]],null,null],"L06":["《黄苗子卷·绘画集》 · PDF 第 138 页",[1194,1187],[[852,905]],"鹳鱼石斧","2000 年作。"],"L07":["展品移交表 · 序号 83",[2578,4973],[[1014,4205],[1009,4192]],null,null],"L08":["展品移交表 · 序号 48",[3139,1615],[[2480,1340]],null,null],"L09":["展品移交表 · 序号 59",[2554,2557],[[1791,1772]],null,null],"L10":["《黄苗子卷·绘画集》 · PDF 第 115 页",[1633,1634],[[827,793]],null,"1994 年作。"],"L11":["展品移交表 · 序号 57",[2159,2155],[[1791,1783]],null,null],"L12":["《黄苗子卷·绘画集》 · PDF 第 135 页",[2121,2116],[[932,859]],"金鱼和猫","2000 年作。"],"L13":["展品移交表 · 序号 58",[2755,2726],[[1791,1794]],null,null],"L14":["《黄苗子卷·绘画集》 · PDF 第 107 页",[1805,1773],[[827,825]],null,null],"L15":["展品移交表 · 序号 60",[3677,3674],[[2480,2438]],null,null],"L16":["《黄苗子卷·绘画集》 · PDF 第 158 页",[1451,1446],[[827,976]],"红荷蜻蜓","2003 年作。"],"L17":["《黄苗子艺术馆》折页 · PDF 第 5 页",[3256,1481],[[2784,1242]],"空山无人","2001 年作。“空山无人，水流花开”取自司空图《诗品》。"],"L18":["展品移交表 · 序号 63 / 《黄苗子卷·书法集》",[2085,4932],[[821,4086],[387,1896]],null,null],"L19":["《黄苗子卷·绘画集》 · PDF 第 134 页",[1438,1434],[[864,859]],"拓墨荷花","1999 年作。"],"L20":["《黄苗子卷·绘画集》 · PDF 第 193 页",[1883,1865],[[827,986]],null,"2010 年作。"],"L21":["展品移交表 · 序号 65",[4067,4028],[[3292,3434]],null,null],"L22":["《黄苗子卷·绘画集》 · PDF 第 194 页",[1591,1556],[[827,981]],null,"2010 年作。"],"L23":["《黄苗子卷·绘画集》 · PDF 第 128 页",[1590,1575],[[856,851]],"彩墨红白荷","1995 年作。"],"L24":["展品移交表 · 序号 64",[2208,4253],[[878,3543],[878,3543]],null,null],"L25":["《黄苗子艺术馆》折页 · PDF 第 5 页",[2998,5752],[[1487,2623]],null,"图版来自馆方折页。现场装裱与印刷图版的上下留白有所不同。"],"P1b1":["《黄苗子卷·绘画集》 · PDF 第 111 页",[2490,2483],[[1419,1429]],"水墨白荷","1992 年作。"],"P1b2":["展品移交表 · 序号 54",[2806,2799],[[1791,1681]],null,null],"P1f1":["《黄苗子卷·绘画集》 · PDF 第 150–151 页",[3074,1819],[[2233,1197]],"荷塘","2002 年作。"],"P2b1":["《黄苗子卷·绘画集》 · PDF 第 195 页",[1298,1295],[[827,983]],null,"2010 年作。"],"P2b2":["《黄苗子卷·绘画集》 · PDF 第 192 页",[1830,1827],[[827,978]],"梅石图","2010 年作。"],"P3b1":["展品移交表 · 序号 62",[1948,3752],[[1324,2756]],null,null],"P3b2":["展品移交表 · 序号 82",[2458,4737],[[1716,3477]],null,null],"P3f1":["展品移交表 · 序号 50",[3204,1130],[[2480,878]],null,null],"P3f2":["展品移交表 · 序号 68",[2380,5048],[[859,3940],[856,3927]],null,null],"P4b1":["展品移交表 · 序号 84",[5844,3009],[[3307,2467]],null,null],"P4f1":["展品移交表 · 序号 47",[2275,4535],[[1590,3169]],null,null],"P4f2":["《黄苗子卷·绘画集》 · PDF 第 152–153 页",[4599,2285],[[3307,1677]],"葫芦","2003 年作。"],"P5a1":["展品移交表 · 序号 70",[4945,2929],[[3307,2242]],null,null],"P5a2":["《黄苗子卷·绘画集》 · PDF 第 112–113 页",[4582,3101],[[2760,2033]],null,"1992 年作。"],"P5b1":["展品移交表 · 序号 52",[2251,4344],[[849,3564],[856,3560]],null,null],"P5b2":["展品移交表 · 序号 85",[2107,4971],[[808,4018],[807,4019]],null,null],"P6a1":["展品移交表 · 序号 76",[3475,5295],[[3175,4649]],null,null],"P6a2":["《黄苗子卷·绘画集》 · PDF 第 142 页",[2737,4186],[[1172,392],[1172,1140]],null,"2000 年作。"],"P6b1":["《黄苗子卷·绘画集》 · PDF 第 146–147 页",[2604,1545],[[1890,1248]],"紫藤（之一）","2002 年作。款识起句“矮纸斜行闲作草”，下方另题“紫藤一名葛藤”。请留意左侧墨藤转向右侧细枝的笔势。左下角现场展签写作《梅石图》，原位置保留。"],"R00":["展品移交表 · 序号 51",[3171,1146],[[2126,614]],null,null],"R01":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2819,5382],[[1446,2317]],null,"1994 年作。"],"R02":["展品移交表 · 序号 61",[2277,4356],[[1405,2756]],null,null],"R03":["《黄苗子卷·绘画集》 · PDF 第 118 页",[2768,5288],[[1383,2229]],null,"1994 年作。"],"R04":["《黄苗子卷·绘画集》 · PDF 第 124 页",[2806,5358],[[1449,2312]],"鱼鸟","1994 年作。题识为“涉江。甲戌二月。苗子”。"],"R05":["展品移交表 · 序号 73",[3125,5888],[[1665,2682]],null,null],"R06":["展品移交表 · 序号 72",[3109,5919],[[1663,2670]],null,null],"R07":["《黄苗子卷·绘画集》 · PDF 第 122 页",[2792,5374],[[1421,2316]],"荷花蜻蜓","1994 年作。“静观”是画上的题识。蜻蜓停在荷枝上，水面的一道浓墨横过画心。"],"R08":["展品移交表 · 序号 78",[1995,3825],[[1206,2480]],null,null],"P2f1":["《黄苗子卷·绘画集》 · PDF 第 50 页",null,[[1100,1474]],"《小说》半月刊第六期封面画","1934 年 8 月发表。现场只展示了封面中的人物，切换到期刊封面可看完整版本。"],"P2f2":["《黄苗子卷·绘画集》 · PDF 第 60 页",null,[[1110,1422]],"《小说》半月刊第十三期封面画","1934 年 12 月发表。现场只展示了画面的一部分，切换到期刊封面可看完整版本。"]}};
+ const library={"files":{"originalA00":["ze6c7a7cc02669-000.webp","/3Q2aCvICk4nm+tDwUDQXJnyjIL3G0r9pi8JHsgTGeo=",5186062],"artA00":["ze6c7a7cc02669-001.webp","lOjiuu46AHzhFp/N+Wi2jmAHvFszxQZParZMPgOz2HM=",139348],"originalI00b":["ze6c7a7cc02669-002.webp","8Fx/+ppMvnXnnvQZMhiOyf3Dnbl33+cJoq4tEAeEDdE=",2406368],"artI00b":["ze6c7a7cc02669-003.webp","/6l4YTb0CW/VwJJqCjMkEOmV7p8LgyflpD/kNjJIw0s=",302550],"originalI01a":["ze6c7a7cc02669-004.webp","eKS0Z/94xsnyK5FQIaOc930vitWi1HzIyqyBVKgmums=",3413754],"artI01a":["ze6c7a7cc02669-005.webp","p9y0V3cCT92Jd+TwlVIty0/x1Af+CZBmlmnwsxqWZYY=",488598],"originalI01b":["ze6c7a7cc02669-006.webp","pS9HkvpX76xWT/zaaoU89C8gLWICKP5yVhqkCXCGjJU=",955418],"artI01b":["ze6c7a7cc02669-007.webp","r6BYObVH9FbK7I8SxqlrjDmhPg68V568S5iXV93c59o=",214588],"originalI02a":["ze6c7a7cc02669-008.webp","zXHQIAHl49kCJFXnxGEc7KJheV0Q5MWYRtoY8x1dbwc=",392434],"artI02a":["ze6c7a7cc02669-009.webp","KDHIvvx2/1qWyg5k6HjdAPdnpmTcOCMMhURJXGorsCk=",228096],"originalI02b":["ze6c7a7cc02669-010.webp","a+sWiCp8Fh2BBgn0mK5ulpGfQDJKx1xRRG3hdND0wRA=",1293788],"artI02b":["ze6c7a7cc02669-011.webp","YJxrILkYdwA3VrIeyOt3za2FmPov8FlXRgZoYky2HnY=",130552],"originalI03a":["ze6c7a7cc02669-012.webp","5Ugm3ESNfxSnSYcCRFC6n+dVX3A8Z84ADYxCvaetHlk=",502524],"artI03a":["ze6c7a7cc02669-013.webp","QoBXKFgbhXNSdMxEqVee2WEokbut1m87BCexm+HFwsI=",80276],"originalI05b":["ze6c7a7cc02669-014.webp","Z/6BQSj9VE5S53wpnv7YVfeIG7HviknxK0sm0RiR0Vs=",4119990],"artI05b":["ze6c7a7cc02669-015.webp","eCRAib9VGGwTHxJwwLh1fTbaibM+S8qVK/X1Sj3SM5U=",263108],"originalI06a":["ze6c7a7cc02669-016.webp","qG0BbbGgt/pa/CqWdkkfjVP3khjzAql2iFwJW42ErBA=",897704],"artI06a":["ze6c7a7cc02669-017.webp","X+31lat33+7yeP1hOpq+kE/pCzAcEyo0sXaFWmn3ytM=",124804],"originalI06b":["ze6c7a7cc02669-018.webp","5u5Dp59uDPvOGtFUKEc6jWqHVAJs6idF7eBEvIR1Qvg=",1464258],"artI06b":["ze6c7a7cc02669-019.webp","l0aQzwR7E/PdaU2cACRBH5KEzv47013JyiYUD1iVTkw=",167824],"originalI07a":["ze6c7a7cc02669-020.webp","B1Mb+N3IR3VyxeXMcy4S0BjYAvq9cRTd+m8W4NKgu3c=",2063278],"artI07a":["ze6c7a7cc02669-021.webp","OrrmujGjWF/6+decwfUMp0O4aF2lgYRpGQ38dvaRVrw=",253730],"originalI07b":["ze6c7a7cc02669-022.webp","qRlTbX+4TJ/L+W64JBFOjqa3a04TRA8X02is2dsW0eM=",2244430],"artI07b":["ze6c7a7cc02669-023.webp","1inTtWsMr2NP2q1oyrCZiW+L1kOUiPR9QILh8seFa4c=",106806],"originalI08a":["ze6c7a7cc02669-024.webp","Xgs/PvNzv16IXq4m/5E7Y6iZefzrxQFGRwxNpmiFHmo=",937516],"artI08a":["ze6c7a7cc02669-025.webp","LezLAwBt7hq5qOuZ799ai6iK1kMpT83iSLqH0oOPs1g=",120050],"originalI08b":["ze6c7a7cc02669-026.webp","lt3bBkG5+2dZJNksjGUjrWf9nOA+qNaAydTnX+utHH0=",2682106],"artI08b":["ze6c7a7cc02669-027.webp","EAuAD/8O0qcEjrbOp4U+RceBoY4TQtGPsldKqNcurWE=",322630],"originalI09a":["ze6c7a7cc02669-028.webp","FQyu3HfI//m+1cB7BmolT1jrCzacBVoTyftJlQ83Kgo=",2302868],"artI09a":["ze6c7a7cc02669-029.webp","Z7ktkz0az0EYpacINKDBPMl1jtp9g/6HrENryDLd7Eg=",475210],"originalI09b":["ze6c7a7cc02669-030.webp","ozcvgaeVVtRZWLkwZBxfnQ8oeLCBC6GVGGGl8vKzRPc=",1559452],"artI09b":["ze6c7a7cc02669-031.webp","7ZLEappURnBZEtYGdONRpswC3A7S2ysNlg3uFG4yTXo=",129476],"originalI10a":["ze6c7a7cc02669-032.webp","9wwos42jI5ZFixdE+MreK/WvvYgX5uxWWdfpMOlrDAY=",677932],"artI10a":["ze6c7a7cc02669-033.webp","G3oPs7YUhl1qRbchnGUJXETHWrEXpaHWXID7YFq3nT0=",82894],"originalL01":["ze6c7a7cc02669-034.webp","9lGKX7k+GWfW9pTj2ZXcpahv2FyNhcJFh7SKiN3nvMU=",1069774],"artL01":["ze6c7a7cc02669-035.webp","mtAx+nuq4yd7eDVUNv2WU7TfW7Q1xZxerQc10eSCqLI=",113138],"originalL02":["ze6c7a7cc02669-036.webp","XsTwj6J+DhO1Tx77hqHVkNfphZUziqT/GLAqWeZyLqc=",764770],"artL02":["ze6c7a7cc02669-037.webp","H3FOSUnspKg0epC+eLAnpzdkhETU+2aqFDt9d51wZzM=",259850],"originalL03":["ze6c7a7cc02669-038.webp","BuW+DD2RDP0Eg0rsDvonBKpycPGXXl3AMIy60ClxC+s=",956464],"artL03":["ze6c7a7cc02669-039.webp","+QfGvYlaQdT5mp87PD27jIyvfL67PU/pCAiQz394of4=",118126],"originalL04":["ze6c7a7cc02669-040.webp","A4BTYMBnog2JqEu90sPV32m5LPplK/veS1HFOyMLdWc=",269510],"artL04":["ze6c7a7cc02669-041.webp","UU4wuV9Q0BUoAMzElrwLsGecbk+BDaZDfx9ZpqhYQLM=",205362],"originalL05":["ze6c7a7cc02669-042.webp","LFj6B40MXNjlm+vp6sUvR2PdR4+/LHEdtRCkw4OAouQ=",759680],"artL05":["ze6c7a7cc02669-043.webp","EBfxchIBS3Rs+t2HA9BUOdhR+9urhroVZRSvw3Ph2oQ=",81286],"originalL06":["ze6c7a7cc02669-044.webp","29Au4UOt6a/VL8BLCV0DUiYQmmF/x0+NPGYDsxRbyH0=",357446],"artL06":["ze6c7a7cc02669-045.webp","+PjMGkY6LaGhYpAPWu/l7kD95Me9Ges7cd58Ro4LMmw=",276024],"originalL07":["ze6c7a7cc02669-046.webp","iadFopRULdoHdaw7pqemekWaX9xF9u755qqX1WZaxYU=",2011004],"artL07":["ze6c7a7cc02669-047.webp","ZhvHh3NHEXPB8omn0DPrnDRXbJFYlX0v84MGI3XAmZY=",89914],"originalL08":["ze6c7a7cc02669-048.webp","ErV+g7WSz2aYAO1UDr1MJaTb6Agrr1eFVPG3pFi29DY=",869526],"artL08":["ze6c7a7cc02669-049.webp","XigEa31iKnCQq1QYU2XyBSUN6tye2iy/tDrbfmgH80g=",122208],"originalL09":["ze6c7a7cc02669-050.webp","rq7CRBiBFfS+U+4xfJ2cOTwzEF0VV5eUeQNRPJNmUNc=",667382],"artL09":["ze6c7a7cc02669-051.webp","w1Ga290DxwerLfyH1M9hVMl0qKpSkj7mKnE8sAKxL+4=",191682],"originalL10":["ze6c7a7cc02669-052.webp","kXQHFn8Qoz3VjXCzfMvbDIB5pZXKOhOTJDh2zhQwIDI=",222072],"artL10":["ze6c7a7cc02669-053.webp","svB+M3YIt0hg8jvBHspwIEmvYsd98OBopFBCoABSmr8=",129944],"originalL11":["ze6c7a7cc02669-054.webp","vsRL+A4ss984Htu6bhZWh+hN+KAD8c19k6gPOZcS7Ng=",990110],"artL11":["ze6c7a7cc02669-055.webp","vFY0aFEp4mocKdA3+qbI/x++MMgarwhiwq7Gsp9Q7Ak=",348440],"originalL12":["ze6c7a7cc02669-056.webp","fOE5xLn2YcgO7QuONjIa7u8Vg3kykKA+Up1AL8sodmE=",406072],"artL12":["ze6c7a7cc02669-057.webp","lkFA7F9DnS0sHDz8rujZ+hsYkW+dDZznxwQA9tPtMEc=",151536],"originalL13":["ze6c7a7cc02669-058.webp","Cl047V21BSBn+5ffQjg9/9DV6CBnQsFHN3YmKKtzR5Q=",1091396],"artL13":["ze6c7a7cc02669-059.webp","B1kyDaKwixknjHdRTmjFC/elVnGMd3EFX80K3HFA5kY=",250560],"originalL14":["ze6c7a7cc02669-060.webp","XVvw6LZCnXp+eF0UPFb4z8QyO7Wi4j8Y0uBFZ3CDBSo=",539252],"artL14":["ze6c7a7cc02669-061.webp","ywW/saqrmOCvxu6zLqovltWXj6Ww/e1ML5iAhCvzeFk=",306616],"originalL15":["ze6c7a7cc02669-062.webp","bc1ChDWFs0niTGYx+PNt8Sr3DrJWbAqUDHaFZP9Nt4s=",1941214],"artL15":["ze6c7a7cc02669-063.webp","aPbRtp8xKIfup1/fL+B5ZfDVRABf30XlTNYavgr/3dY=",255524],"originalL16":["ze6c7a7cc02669-064.webp","qYbgDjh04r3MPHPtqKaz1KJcSN+5BzCEqkJqeJkiqUs=",605734],"artL16":["ze6c7a7cc02669-065.webp","Sg2xGYKLD/gstTdlaWW+L7wvd9du1RX4gMljc+Iiy+Y=",460588],"originalL17":["ze6c7a7cc02669-066.webp","KCZrRFqPOqYQjTNL6qwxamFSV5TLbt+iiZTGcrFSc2o=",1901086],"artL17":["ze6c7a7cc02669-067.webp","o+rZB3comUJk53AdAebnPIqFxSEgZVfytrEdem0aheQ=",295108],"originalL18":["ze6c7a7cc02669-068.webp","oOuL5JWnj45Ssy3a9u4RImTobuhtRy8Udfl9KTriDzw=",1624486],"artL18":["ze6c7a7cc02669-069.webp","M+idijWvQ4owIE0nxZNER30ELIrfaMcpkcYiChfSjwI=",129526],"originalL19":["ze6c7a7cc02669-070.webp","D72fR6kEBkKMXsSKjLEpYtR3ZUBhGH2zV7lNtMAzJYs=",581374],"artL19":["ze6c7a7cc02669-071.webp","xk5uznYQpgiFbrC0rA7CnDY/0+N069dh3nbTpVG4V08=",445272],"originalL20":["ze6c7a7cc02669-072.webp","l2YxFx12yYCAPlmyBckLbAl9IluLzbobT3byf/vDqvI=",639420],"artL20":["ze6c7a7cc02669-073.webp","c9EcLohbEGIWVzOUYXylHjHxUz5P7SbggjlslEtEiAs=",339924],"originalL21":["ze6c7a7cc02669-074.webp","dzUjrGe/ORrE/4nZSo2AOb7uNRGDmmVEks3ui6q2ypY=",1776702],"artL21":["ze6c7a7cc02669-075.webp","RnAat5NBQjcYzB2olqJcmvFbhSjAYXy3r1swQ8Os2do=",183900],"originalL22":["ze6c7a7cc02669-076.webp","OiHVJrJldFHgghgbcyRWxINSrjUZDLMsFMnD/P4SZBk=",532256],"artL22":["ze6c7a7cc02669-077.webp","ZrAkvHhMZq2RAJTtp6M97uuxgXUwFsWa15Fw2Dg/Lno=",356174],"originalL23":["ze6c7a7cc02669-078.webp","3OsD3xBfPcz8wONbUl/P/w0Dos7TPLA5RLG2lAd0p6A=",694402],"artL23":["ze6c7a7cc02669-079.webp","obOvcmXXSGhB3RZj3xfYw2l/tDNenNopkHXc2rItBlM=",479466],"originalL24":["ze6c7a7cc02669-080.webp","WHwWv0nUjBiHgDpzCnCqQweRIECHUZFVQ8zK5xkXHeg=",929074],"artL24":["ze6c7a7cc02669-081.webp","QcFjK3yHSn6OsYiKgA5qcQloDRNOSsoyaiJyaqIdR3Q=",136554],"originalL25":["ze6c7a7cc02669-082.webp","YKVv8YOJFT50SVnAzwa9FvRwa7i6+hbuYsK0Md0717I=",901150],"artL25":["ze6c7a7cc02669-083.webp","fPtqa3Fg3G2NKhD266gOg3RgGSd/5kAzIe0D35Q65E0=",91668],"originalP1b1":["ze6c7a7cc02669-084.webp","h6nBJSCOQgtBgnWTGKk3XZCstz2KzkroBbbCtZYSmD8=",415792],"artP1b1":["ze6c7a7cc02669-085.webp","LR8f3HPv5DK324vnK9rB7AyTcanosi/dSIaVFSESV5w=",114328],"originalP1b2":["ze6c7a7cc02669-086.webp","MvJii/chNsUhlPF47UftSIpNZeVdsBSNZOxCQ4tsfi8=",1185124],"artP1b2":["ze6c7a7cc02669-087.webp","c0/bpMnOJnZfrtwrKwCjDeF+dIqpTcj3zLoVglBB7Js=",246812],"originalP1f1":["ze6c7a7cc02669-088.webp","N71LoAEbtQjiT4kQqUNh7xuWf1oORhvPDuV6AwoW2SM=",722476],"artP1f1":["ze6c7a7cc02669-089.webp","Vqa7NbHK8H2aSW0CxRIGVRENDnx7bgxUyG4eCJ7Y1ro=",144444],"originalP2b1":["ze6c7a7cc02669-090.webp","GrWFe41Ki9Xz0PpvBwizOfFh3whM3719dHsZxpLqw7w=",219036],"artP2b1":["ze6c7a7cc02669-091.webp","U6SvqU5el4HNmYQXIL6F1/zj1pKjawP1fkvd6iRXS9k=",153408],"originalP2b2":["ze6c7a7cc02669-092.webp","QJeOyX4JS0+Wa0s8hPQU4cIg+dEVPqwXeKlPdsN5WGE=",481508],"artP2b2":["ze6c7a7cc02669-093.webp","L1nVvZ7YIedHmbweaS6XoCOjEDm6WuCXy2DAXmD1ygI=",271048],"originalP3b1":["ze6c7a7cc02669-094.webp","MMKMdE9vNkkcDknjoQw7fvH5Fhteyn/SEjhYvvZFEb0=",636990],"artP3b1":["ze6c7a7cc02669-095.webp","VD/TBSsQMN718PfIVJTExE7+221MJlG+hAbpW3ec//Y=",79056],"originalP3b2":["ze6c7a7cc02669-096.webp","Lqu3yjiNK3f80lD5At+fnDAEKQjyJZxeVu4hs83YaHQ=",955568],"artP3b2":["ze6c7a7cc02669-097.webp","e8oXRr3IvWT2hrB3AXXDsotxfPtFE0+nkloF7czAAJw=",102862],"originalP3f1":["ze6c7a7cc02669-098.webp","Sdn2hHvXkfVjvVFjScBbWJyp/NqMZM8LRe1hlkeiZhU=",710898],"artP3f1":["ze6c7a7cc02669-099.webp","3fX7xd2ol7JJVfbpwO5JKN+I1vJvWJmCjmJ9OG0s6Zo=",83944],"originalP3f2":["ze6c7a7cc02669-100.webp","IXKJBTTO9fCaOML3b1zzogwkCoKRfAJjV0FgzOqpGMs=",1963406],"artP3f2":["ze6c7a7cc02669-101.webp","8zFjlTtKNmSaDVKWI30gUai/+9S92cKajQAYypd8UZ0=",95138],"originalP4b1":["ze6c7a7cc02669-102.webp","6dgCjGjXhVD3SSPJGoXM2Jhqg9CoXo9Cca8Uh9fNMl4=",2304066],"artP4b1":["ze6c7a7cc02669-103.webp","RzJjpS8Zey6UVu04EpJniNS8ONsW4Av094of9whzdcQ=",107748],"originalP4f1":["ze6c7a7cc02669-104.webp","Yjz6qB/tPWGVB3DvPN+98V0c99P1vsQbHihjhSUvqaU=",1401222],"artP4f1":["ze6c7a7cc02669-105.webp","ZlT3aKhigvogeOVc1leBCNjc6RJxPttpn9MjSr0qQSc=",72620],"originalP4f2":["ze6c7a7cc02669-106.webp","3dDzYScWyR9RV9hCMvvS4XqoERYQetghx1/pZF9Kaw4=",1512744],"artP4f2":["ze6c7a7cc02669-107.webp","OOww6p6zSScsL5xTaPJAsj5jgXcksaC4PTq8WH4pWzA=",175274],"originalP5a1":["ze6c7a7cc02669-108.webp","5tEaQ+THWieJv+k2dYwPjfdxv5t4sl8tjgkphFdHVJ4=",3402492],"artP5a1":["ze6c7a7cc02669-109.webp","xS0xKiNBiIOLd/eDOhyQga3cBa+I5mvMvZabKeSjXqw=",226578],"originalP5a2":["ze6c7a7cc02669-110.webp","z37FtEsWQhqnOV7KtCZdBimRWbdlbUh9ysEwaZWgbB4=",1177562],"artP5a2":["ze6c7a7cc02669-111.webp","b+9mW+sVHqY7PTs/FmRhUm7Y2kzo75z02Vq7hUgOs2g=",112920],"originalP5b1":["ze6c7a7cc02669-112.webp","6Lex7KXC50HI9cTFs/B7Ofst+M3frgq6PEuKK9j6Eos=",977996],"artP5b1":["ze6c7a7cc02669-113.webp","EMh06HEqtaQdmODMlgjujDTcbaTx58eavnlKk0dwJMM=",81732],"originalP5b2":["ze6c7a7cc02669-114.webp","tw+rALU8Myf1KTftWNLyzHqYiAYrONmZD6/SdqWdaSk=",2334208],"artP5b2":["ze6c7a7cc02669-115.webp","4r//bLwc329dEZX1RqyKpSjTq5yu+1zn5gxjMKCQnCA=",122674],"originalP6a1":["ze6c7a7cc02669-116.webp","EkOM/LtVLztQnS2MQ3B+wYWF5S8wj4F030aKDVPx3Rc=",5660972],"artP6a1":["ze6c7a7cc02669-117.webp","c4wEKQDM2X+kpy3ogY87stibTWPkUCMtn4x12ELNAJQ=",304512],"originalP6a2":["ze6c7a7cc02669-118.webp","ncIyd5HvxbuvhhJYGCY+8h6vgDYkJCqYg/n5kryl+oA=",1460936],"artP6a2":["ze6c7a7cc02669-119.webp","lbyU39V9DhvBGGdKktJDeo4s6vgMm6OgBH+6e4ltsTE=",254768],"originalP6b1":["ze6c7a7cc02669-120.webp","AyPjQZ2euqAdXBYncrMFNYWmmB1X91Vjsofw7nW4KbA=",536116],"artP6b1":["ze6c7a7cc02669-121.webp","PzpUhxFyNk6GZzKSRkEodnEIX9QeiDPI3yIDM60zP88=",163370],"originalR00":["ze6c7a7cc02669-122.webp","2mdBsR5eNp/d/H3bzcaAI33WkywEOR6b/76IDzcCC4k=",466532],"artR00":["ze6c7a7cc02669-123.webp","I/QXAyV9R9eZ2yy8iUfk+CqaqWe7je3IUghM2l1QJ9k=",58604],"originalR01":["ze6c7a7cc02669-124.webp","pmZ07TPxBK7B/+qFvjlQV1R4D92qyyGzwASq2DG5S3g=",813918],"artR01":["ze6c7a7cc02669-125.webp","PuJIDeXcJrlPpTxbMcfV2zCRietHtwRtmja1Ne9O8p0=",92784],"originalR02":["ze6c7a7cc02669-126.webp","cXV44tIi9A8Fey1KU4wpQlbIdjMP/iz+cdi6UJFLZK0=",466968],"artR02":["ze6c7a7cc02669-127.webp","BF1j8B04ZYZrt8EoqI3NopehxFf4mkWYEC02Hd9tz4s=",58606],"originalR03":["ze6c7a7cc02669-128.webp","dI0CRMB4hzkJFJ7t3OU2jHmGaET0oGemygAfvReqccA=",1035028],"artR03":["ze6c7a7cc02669-129.webp","DERKHT6D4biqpyDuRyPoL7HpO9RCgCVpQa54vj9h+60=",104068],"originalR04":["ze6c7a7cc02669-130.webp","nUzZJCA6rAnn3BpHcf+gY8/h9r7a5W56E4z3syDllFI=",1088568],"artR04":["ze6c7a7cc02669-131.webp","/PlCUVzfCaahz7UbTGUlvP4Aqf+qXoJYowAY9u9Vcg0=",112550],"originalR05":["ze6c7a7cc02669-132.webp","/6dOKqR0phPScjueuZRV64/OdEh8ZERi7pzM6/r6QGs=",999346],"artR05":["ze6c7a7cc02669-133.webp","9VQcstAAA1TXOlyZAo7drM63C7DfarmKXc2WwPGAgtQ=",108830],"originalR06":["ze6c7a7cc02669-134.webp","R8H/hcgXjIAOvhm8bNvHCn+ZYr7RkG/M+s4xWB9HWQw=",778114],"artR06":["ze6c7a7cc02669-135.webp","Ce0zQvaPqSbvUPSU/J61Nh5M9CUxW76r9nej7P4MN8k=",90034],"originalR07":["ze6c7a7cc02669-136.webp","4WOMToFvFfNtf5gGJCK49Y+TPBFNy1lw5U2VUqMCpoA=",1079754],"artR07":["ze6c7a7cc02669-137.webp","G6bxupxsWFVCBNrE4m/Tkc8LvkgGw0h/fgiBf38dSRQ=",138500],"originalR08":["ze6c7a7cc02669-138.webp","+irm1vyVXee0as2OAB/afwGELLD7aYdqRMu3DZj8b10=",1854012],"artR08":["ze6c7a7cc02669-139.webp","rMgCSSFJNUyu4jvBgauccf7M76Mv3d79oL1dNYbP8BA=",363162],"editionP2f1":["ze6c7a7cc02669-140.webp","UHeSPCVoYXVX1inbO52l04myyvmsHLaaAg6gy8P3QSY=",367098],"editionP2f2":["ze6c7a7cc02669-141.webp","XD8e8nk14tZmWpQ9pSOHtNITh4R9XUugJngRdFsiLgE=",291798],"video720":["ze6c7a7cc02669-142.mp4","TWBkrnh3aNJLnxW3/Znv6q/9QqVCE/37QXSxg4q2lqY=",42152329],"video1080":["ze6c7a7cc02669-143.mp4","/HPjZsRU1iMEx726eWWx3AQ96sQVUn63ysqn6AaFplw=",81789322],"console9":["panel-745f9d30784b2155.bin","dF+dMHhLIVXWocZy2bXwICnheNVsDmNur7QfYWYwISw=",183469]},"meta":{"A00":["《黄苗子艺术馆》折页 · PDF 第 8 页",[9600,3989],[[5148,1992]],null,"书法墙的正文采用馆方折页图版，外缘保留现场装裱。可切换现场合成查看原有拍摄版本。"],"I00b":["展品移交表 · 序号 71",[4288,4291],[[2365,3028]],null,null],"I01a":["展品移交表 · 序号 67",[3985,3979],[[2706,2419]],null,null],"I01b":["展品移交表 · 序号 79",[2899,2899],[[1829,1894]],null,null],"I02a":["《黄苗子卷·绘画集》 · PDF 第 159 页",[1782,1779],[[827,841]],"墨荷","2003 年作。"],"I02b":["《黄苗子卷·绘画集》 · PDF 第 108–109 页",[5293,2775],[[2482,1848]],"枫叶",null],"I03a":["《黄苗子卷·书法集》 · PDF 第 128–129 页",[3653,1907],[[2180,1129]],null,null],"I05b":["展品移交表 · 序号 66",[2903,4878],[[2346,3546]],null,null],"I06a":["展品移交表 · 序号 81",[2730,4023],[[1676,2480]],null,null],"I06b":["展品移交表 · 序号 80",[2415,3557],[[1791,2249]],null,null],"I07a":["展品移交表 · 序号 53",[2515,3711],[[1791,2457]],null,null],"I07b":["展品移交表 · 序号 74",[2390,5095],[[822,4076],[822,4092]],null,null],"I08a":["展品移交表 · 序号 77",[1950,3754],[[1334,2480]],null,null],"I08b":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2739,4020],[[2143,2557]],null,null],"I09a":["展品移交表 · 序号 49",[2199,3254],[[1370,1824]],null,null],"I09b":["展品移交表 · 序号 46",[2152,4292],[[816,3307],[819,3307]],null,"中间的题款与两侧大字可以对读。转角处另有《荷花蜻蜓》展签，画集对应作品见 R07。"],"I10a":["展品移交表 · 序号 45",[1814,3600],[[674,2756],[664,2756]],null,null],"L01":["展品移交表 · 序号 56",[2092,4033],[[1679,3376]],null,null],"L02":["《黄苗子卷·绘画集》 · PDF 第 180 页",[2401,2392],[[1342,1602]],null,"2007 年作。"],"L03":["展品移交表 · 序号 44",[1731,3328],[[709,2756],[708,2756]],null,null],"L04":["《黄苗子卷·绘画集》 · PDF 第 141 页",[1452,1444],[[827,988]],null,"2000 年作。"],"L05":["展品移交表 · 序号 55",[2283,4419],[[1789,3376]],null,null],"L06":["《黄苗子卷·绘画集》 · PDF 第 138 页",[1194,1187],[[852,905]],"鹳鱼石斧","2000 年作。"],"L07":["展品移交表 · 序号 83",[2578,4973],[[1014,4205],[1009,4192]],null,null],"L08":["展品移交表 · 序号 48",[3139,1615],[[2480,1340]],null,null],"L09":["展品移交表 · 序号 59",[2554,2557],[[1791,1772]],null,null],"L10":["《黄苗子卷·绘画集》 · PDF 第 115 页",[1633,1634],[[827,793]],null,"1994 年作。"],"L11":["展品移交表 · 序号 57",[2159,2155],[[1791,1783]],null,null],"L12":["《黄苗子卷·绘画集》 · PDF 第 135 页",[2121,2116],[[932,859]],"金鱼和猫","2000 年作。"],"L13":["展品移交表 · 序号 58",[2755,2726],[[1791,1794]],null,null],"L14":["《黄苗子卷·绘画集》 · PDF 第 107 页",[1805,1773],[[827,825]],null,null],"L15":["展品移交表 · 序号 60",[3677,3674],[[2480,2438]],null,null],"L16":["《黄苗子卷·绘画集》 · PDF 第 158 页",[1451,1446],[[827,976]],"红荷蜻蜓","2003 年作。"],"L17":["《黄苗子艺术馆》折页 · PDF 第 5 页",[3256,1481],[[2784,1242]],"空山无人","2001 年作。“空山无人，水流花开”取自司空图《诗品》。"],"L18":["展品移交表 · 序号 63 / 《黄苗子卷·书法集》",[2085,4932],[[821,4086],[387,1896]],null,null],"L19":["《黄苗子卷·绘画集》 · PDF 第 134 页",[1438,1434],[[864,859]],"拓墨荷花","1999 年作。"],"L20":["《黄苗子卷·绘画集》 · PDF 第 193 页",[1883,1865],[[827,986]],null,"2010 年作。"],"L21":["展品移交表 · 序号 65",[4067,4028],[[3292,3434]],null,null],"L22":["《黄苗子卷·绘画集》 · PDF 第 194 页",[1591,1556],[[827,981]],null,"2010 年作。"],"L23":["《黄苗子卷·绘画集》 · PDF 第 128 页",[1590,1575],[[856,851]],"彩墨红白荷","1995 年作。"],"L24":["展品移交表 · 序号 64",[2208,4253],[[878,3543],[878,3543]],null,null],"L25":["《黄苗子艺术馆》折页 · PDF 第 5 页",[2998,5752],[[1487,2623]],null,"图版来自馆方折页。现场装裱与印刷图版的上下留白有所不同。"],"P1b1":["《黄苗子卷·绘画集》 · PDF 第 111 页",[2490,2483],[[1419,1429]],"水墨白荷","1992 年作。"],"P1b2":["展品移交表 · 序号 54",[2806,2799],[[1791,1681]],null,null],"P1f1":["《黄苗子卷·绘画集》 · PDF 第 150–151 页",[3074,1819],[[2233,1197]],"荷塘","2002 年作。"],"P2b1":["《黄苗子卷·绘画集》 · PDF 第 195 页",[1298,1295],[[827,983]],null,"2010 年作。"],"P2b2":["《黄苗子卷·绘画集》 · PDF 第 192 页",[1830,1827],[[827,978]],"梅石图","2010 年作。"],"P3b1":["展品移交表 · 序号 62",[1948,3752],[[1324,2756]],null,null],"P3b2":["展品移交表 · 序号 82",[2458,4737],[[1716,3477]],null,null],"P3f1":["展品移交表 · 序号 50",[3204,1130],[[2480,878]],null,null],"P3f2":["展品移交表 · 序号 68",[2380,5048],[[859,3940],[856,3927]],null,null],"P4b1":["展品移交表 · 序号 84",[5844,3009],[[3307,2467]],null,null],"P4f1":["展品移交表 · 序号 47",[2275,4535],[[1590,3169]],null,null],"P4f2":["《黄苗子卷·绘画集》 · PDF 第 152–153 页",[4599,2285],[[3307,1677]],"葫芦","2003 年作。"],"P5a1":["展品移交表 · 序号 70",[4945,2929],[[3307,2242]],null,null],"P5a2":["《黄苗子卷·绘画集》 · PDF 第 112–113 页",[4582,3101],[[2760,2033]],null,"1992 年作。"],"P5b1":["展品移交表 · 序号 52",[2251,4344],[[849,3564],[856,3560]],null,null],"P5b2":["展品移交表 · 序号 85",[2107,4971],[[808,4018],[807,4019]],null,null],"P6a1":["展品移交表 · 序号 76",[3475,5295],[[3175,4649]],null,null],"P6a2":["《黄苗子卷·绘画集》 · PDF 第 142 页",[2737,4186],[[1172,392],[1172,1140]],null,"2000 年作。"],"P6b1":["《黄苗子卷·绘画集》 · PDF 第 146–147 页",[2604,1545],[[1890,1248]],"紫藤（之一）","2002 年作。款识起句“矮纸斜行闲作草”，下方另题“紫藤一名葛藤”。请留意左侧墨藤转向右侧细枝的笔势。左下角现场展签写作《梅石图》，原位置保留。"],"R00":["展品移交表 · 序号 51",[3171,1146],[[2126,614]],null,null],"R01":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2819,5382],[[1446,2317]],null,"1994 年作。"],"R02":["展品移交表 · 序号 61",[2277,4356],[[1405,2756]],null,null],"R03":["《黄苗子卷·绘画集》 · PDF 第 118 页",[2768,5288],[[1383,2229]],null,"1994 年作。"],"R04":["《黄苗子卷·绘画集》 · PDF 第 124 页",[2806,5358],[[1449,2312]],"鱼鸟","1994 年作。题识为“涉江。甲戌二月。苗子”。"],"R05":["展品移交表 · 序号 73",[3125,5888],[[1665,2682]],null,null],"R06":["展品移交表 · 序号 72",[3109,5919],[[1663,2670]],null,null],"R07":["《黄苗子卷·绘画集》 · PDF 第 122 页",[2792,5374],[[1421,2316]],"荷花蜻蜓","1994 年作。“静观”是画上的题识。蜻蜓停在荷枝上，水面的一道浓墨横过画心。"],"R08":["展品移交表 · 序号 78",[1995,3825],[[1206,2480]],null,null],"P2f1":["《黄苗子卷·绘画集》 · PDF 第 50 页",null,[[1100,1474]],"《小说》半月刊第六期封面画","1934 年 8 月发表。现场只展示了封面中的人物，切换到期刊封面可看完整版本。"],"P2f2":["《黄苗子卷·绘画集》 · PDF 第 60 页",null,[[1110,1422]],"《小说》半月刊第十三期封面画","1934 年 12 月发表。现场只展示了画面的一部分，切换到期刊封面可看完整版本。"]},"compact":{"originalA00":["hmz-fd35d4552855ac68a9.webp","/TXUVShVrGipzA/4EJAGGYlVQALOU0gRIWHJdkjRdpY=",1671862],"fieldA00":["hmz-6d50af6c8034806382.webp","bVCvbIA0gGOCuxgfVRS/46G8P93nX1IkGLBF5W8o6O0=",540564]}};
  for(const [key,r]of Object.entries(library.files)){
   if(key.startsWith('original'))files['field'+key.slice(8)]=files[key];
   files[key]=r
+ }
+ // Avoid ever decoding the 38 MP sheet on entry on a touch device.
+ // Both cache and integrity checks use the actual object's digest.
+ const pocket=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||Math.min(innerWidth,innerHeight)<600;
+ if(pocket){
+  files.archiveA00=files.originalA00;
+  Object.assign(files,library.compact)
  }
  data.MUSEUM.plates=library.meta;
  for(let a of data.MUSEUM.art){
   const row=library.meta[a.id];if(!row)continue;
   a.alias=a.title;
-  if(row[1])a.shape=row[1];
+  if(row[1])a.shape=pocket&&a.id==='A00'?[3600,1496]:row[1];
   if(row[3])a.title=row[3];
   if(row[4])a.note=row[4]
  }
@@ -1240,6 +1251,23 @@ function engine(cv,invalidate){
    g.deleteFramebuffer(q.def);g.deleteFramebuffer(q.post);targets.delete(k)
   }
  }
+ // A verified file can still exceed a mobile decoder's memory budget.
+ // Keep the last usable texture and do not retry a bad upgrade every frame.
+ const previewOnly=new Set();
+ async function wallBitmap(raw,opts,size){
+  const blob=new Blob([raw],{type:'image/webp'});
+  try{return await createImageBitmap(blob,opts)}
+  catch(e){
+   // Some WebViews reject bitmap options but can display the same WebP as an image.
+   // Never expand an oversized source here to work around the resize limit.
+   if(opts.resizeWidth||size[0]*size[1]>6500000)throw e;
+   const img=new Image(),url=URL.createObjectURL(blob);
+   try{
+    await new Promise((ok,fail)=>{img.onload=ok;img.onerror=()=>fail(e);img.src=url});
+    return img
+   }finally{URL.revokeObjectURL(url)}
+  }
+ }
  let fullId=0,wanted=0,fullSize=0,decoding=false,refineAt=0,refineTimer=0,asked=0,level='',retryAt=0;
  // The preview is a separate encoding of the mounted picture. Only replace it with
  // the same registered photograph. Defer large transfers until the gaze settles.
@@ -1250,7 +1278,7 @@ function engine(cv,invalidate){
   }
   const d=Math.hypot(...camera.eye.map((v,i)=>it.pos[i]-v));
   const span=height*Math.max(it.w,it.h)/Math.max(.01,2*d*camera.tan);
-  const target=span>(MUSEUM.plates?.[it.k]?.[1]?540:865)&&d<4.9&&flow.canRefine(it.k)&&!navigator.connection?.saveData;
+  const target=!previewOnly.has(it.k)&&span>(MUSEUM.plates?.[it.k]?.[1]?540:865)&&d<4.9&&flow.canRefine(it.k)&&!navigator.connection?.saveData;
   if(wanted!==index){
    wanted=index;retryAt=0;clearTimeout(refineTimer);refineTimer=0;refineAt=performance.now()+355;
   }
@@ -1267,27 +1295,41 @@ function engine(cv,invalidate){
   if(!it||decoding||!asked||performance.now()<retryAt)return;
   const mode=asked===2?'original':'art';asked=0;
   if(index===fullId&&(mode==='art'||level==='original'))return;
+  if(mode==='original'&&previewOnly.has(it.k))return;
+  let received=false;
   decoding=true;
   try{
    const key=mode+it.k;
    if(flow.failed(key))return;
-   const raw=await bytes('works/'+key,key);
+   const raw=await bytes('works/'+key,key);received=true;
    if(wanted!==index)return;
    const size=MUSEUM.art.find(v=>v.id===it.k).shape;
    const maxSize=Math.min(low?3600:5120,g.getParameter(g.MAX_TEXTURE_SIZE));
    const f=mode==='original'?Math.min(1,maxSize/Math.max(...size),Math.sqrt((low?6400000:12500000)/(size[0]*size[1]))):1;
    const opts=f<1?{resizeWidth:Math.round(size[0]*f),resizeHeight:Math.round(size[1]*f),resizeQuality:'high'}:{};
-   const bmp=await createImageBitmap(new Blob([raw],{type:'image/webp'}),opts);
+   const bmp=await wallBitmap(raw,opts,mode==='original'?size:[1500,1500]);
    try{
     if(index!==wanted)return;
-    bind(10,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
-    g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,bmp);
-    g.generateMipmap(T);
-    if(an)g.texParameterf(T,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(low?4:8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    const before=gpu[10];
+    try{
+     gpu[10]=null;bind(10,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
+     g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,bmp);
+     g.generateMipmap(T);
+     if(an)g.texParameterf(T,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(low?4:8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+     if(g.getError()!==g.NO_ERROR)throw Error('图像纹理分配失败')
+    }catch(e){
+     g.deleteTexture(gpu[10]);gpu[10]=before;g.bindTexture(T,before);throw e
+    }
+    g.deleteTexture(before);
     fullId=index;level=mode;fullSize=[bmp.width,bmp.height];cv.dataset.high=it.k;cv.dataset.level=level;
     cv.dataset.paper=fullSize.join('×');invalidate();
-   }finally{bmp.close()}
+   }finally{bmp.close?.()}
   }catch(e){
+   if(received&&index!==wanted)return;
+   if(received&&mode==='original'&&index===fullId){
+    previewOnly.add(it.k);clearTimeout(refineTimer);refineTimer=0;asked=0;
+    invalidate();return
+   }
    if(index===wanted)retryAt=performance.now()+12500;
    flow.issue(mode+it.k,e,async()=>{
     await binary(mode+it.k);retryAt=0;
@@ -1967,7 +2009,7 @@ function engine(cv,invalidate){
   };
   requestAnimationFrame(poll);return true
  }
- return {draw,at,start,display,film,preload,priority,todo,soft,low,gl:g,travel,scenery,work,centers,cartography,proof}
+ return {draw,at,start,display,film,preload,priority,todo,soft,low,gl:g,travel,scenery,work,centers,cartography,proof,previewOnly}
 }
 window.makeWalk=engine;
 })();
@@ -3254,7 +3296,7 @@ function render(pick,active){
  syncFilm();
  if(live?.kind==='art'){
   const info=$('#artSignal'),full=cv.dataset.high===live.k&&cv.dataset.level==='original';
-  const label=full?cv.dataset.paper:'预览';
+  const label=full?cv.dataset.paper:motor.previewOnly.has(live.k)?'预览 · 细看可重试':'预览';
   if(info.textContent!==label){info.textContent=label;info.classList.toggle('loaded',full)}
  }
  const time=performance.now();
@@ -3281,7 +3323,7 @@ function lockMouse(){
 document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('pointerlockchange',()=>{
  pendingLock=false;lock=document.pointerLockElement===cv;stop();
- if(lock&&(mode||watching>=0||!desk.hidden)){document.exitPointerLock();return}
+ if(lock&&(mode||watching>=0||!desk.hidden||!welcome.hidden)){document.exitPointerLock();return}
  if(lock)lockedAt=performance.now();
  if(!mode&&lock){$('#guide').innerHTML='<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走</span><i></i><span><kbd>Shift</kbd> 加速</span><i></i><span><kbd>E</kbd> 细看</span><i></i><span><kbd>Esc</kbd> 释放鼠标</span>'}
  else $('#guide').innerHTML=guide
@@ -3748,7 +3790,9 @@ function reader(o,idx=0,saved=null){
   const r=art(k);note=r.note||r.basis;const usePlate=!PORTABLE&&flow.canRefine(k)&&!navigator.connection?.saveData;
   options.push(['作品全貌',(usePlate?'original':'art')+k],['带框细看','frame'+k]);
   for(const l of SLIPS.filter(q=>q.key===k||q.key===k+'_2'))options.push([l.key===k?'作品展签':'另一张展签','label'+l.key]);
-  if(!PORTABLE&&!usePlate)options.push(['原尺寸图 · '+flow.size('original'+k),'original'+k]);
+  const archival=flow.fileSize('archive'+k);
+  if(!PORTABLE&&!usePlate)options.push([(archival?'高清图':'原尺寸图')+' · '+flow.size('original'+k),'original'+k]);
+  if(archival)options.push(['原尺寸图 · '+flow.size('archive'+k),'archive'+k]);
   if(MUSEUM.plates[k]?.[1])options.splice(1,0,['现场合成','field'+k]);
   else if(MUSEUM.plates[k])options.splice(1,0,['期刊封面','edition'+k]);
  }else if(o.kind==='label'){
@@ -3768,7 +3812,7 @@ function reader(o,idx=0,saved=null){
  if(saved)idx=options.findIndex(([,key])=>key===saved.src);
  if(idx<0||idx>=options.length)idx=0;
  const [label,src]=options[idx],readyTitle=title(o);
- const plate=o.kind==='art',entry=plate&&MUSEUM.plates[k],profile=src.startsWith('edition')||src===('art'+k)||src===('original'+k);
+ const plate=o.kind==='art',entry=plate&&MUSEUM.plates[k],profile=src.startsWith('archive')||src.startsWith('edition')||src===('art'+k)||src===('original'+k);
  const srcPrinted=entry&&profile&&(entry[1]||src.startsWith('edition'));
  const source=plate?(srcPrinted?entry[0]:src.startsWith('label')?'现场展签':'现场影像重建'):'';
  const byline=plate?'<div class="plateInfo"><div>'+source+'</div>'+(srcPrinted?'<div>图版像素　'+entry[2].map(a=>a.join(' × ')).join('　/　')+'</div>':'')+'<div id="plateLevel" aria-live="polite">正在准备图像</div></div>':'';
@@ -3808,8 +3852,9 @@ function reader(o,idx=0,saved=null){
  let pan=saved;
  if(saved){scale=saved.scale;atNative=saved.native;bio.scrollTop=saved.bio}
  readSnapshot=()=>({id:k,wide:widePhoto,src,idx,printColor,scale,native:atNative,dx:pan?.dx??x/(img.clientWidth||1),dy:pan?.dy??y/(img.clientHeight||1),bio:bio.scrollTop,gallery:fromGallery,query,scroll});
- const touches=new Map(),drawing=/^(original|art)/.test(src),id=src.replace(/^(original|art)/,''),hi=src.startsWith('original');
- const labelFor=key=>key.startsWith('original')?(srcPrinted?'图版与装裱':'底图'):key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
+ const touches=new Map(),drawing=/^(original|art|archive)/.test(src),id=src.replace(/^(original|art|archive)/,''),hi=src.startsWith('original');
+ let decodeNotice='';
+ const labelFor=key=>key.startsWith('archive')?'原尺寸图':key.startsWith('original')?(srcPrinted?'图版与装裱':'底图'):key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
  const name=labelFor(src);
  const msg=photoStat.querySelector('span'),bar=photoStat.querySelector('i'),reopen=photoStat.querySelector('button');
  function fix(){
@@ -3845,7 +3890,7 @@ function reader(o,idx=0,saved=null){
  }
  function reading(s){
   if(!box.isConnected||rank===3)return;
-  const entry=flow.ledger.get(src),f=s.issues.find(a=>a.key===src),wait=entry?.phase==='net'?Math.floor((s.now-entry.mark)/1000):0;
+  const entry=flow.ledger.get(src),f=decodeNotice?{cause:decodeNotice}:s.issues.find(a=>a.key===src),wait=entry?.phase==='net'?Math.floor((s.now-entry.mark)/1000):0;
   const hold=wait>=4&&!f,got=entry?.received||0,len=entry?.len||flow.fileSize(src);
   const pct=Math.floor(100*got/Math.max(1,len));
   const phase=f?f.cause:decoded?'解码中':hold?pct+'% · 等待响应 '+wait+' 秒':entry?.phase==='retry'?'自动重试 '+entry.attempt+'/3':entry?.phase==='net'?pct+'%　'+flow.format(got)+' / '+flow.format(len)+'　'+s.speed:entry?.phase==='check'?'正在校验':entry?.phase==='cache'?'读取本地缓存':'准备中';
@@ -3859,7 +3904,7 @@ function reader(o,idx=0,saved=null){
  }
  async function plateRead(key,n){
   if(!box.isConnected)return binary(key);
-  if(n===3){decoded=false;reading(flow.network())}
+  if(n===3){decoded=false;decodeNotice='';reading(flow.network())}
   let url;
   try{
    const data=await binary(key);
@@ -3869,23 +3914,32 @@ function reader(o,idx=0,saved=null){
    candidate.src=url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
    await candidate.decode();
    if(!candidate.naturalWidth)throw Error('空图像');
-   if(comparePaper&&(key==='artA00'||key==='originalA00'))candidate.dataset.foldout='';
+   if(comparePaper&&/^(art|original|archive)A00$/.test(key))candidate.dataset.foldout='';
+   if(hi&&key===src&&motor?.previewOnly.delete(id)){dirty=force=true}
    present(candidate,n,n<3?'预览':name)
   }catch(e){
-   flow.issue(key,e,()=>box.isConnected?plateRead(key,n):binary(key));
+   if(!box.isConnected||n<=rank)return;
+   if(url){
+    // Viewer-only decode errors belong to this sheet, not the next gallery.
+    if(n===3){
+     decodeNotice='图片解码失败';
+     if(rank<2&&quick&&flow.fileSize(quick)&&!quickStarted){quickStarted=true;plateRead(quick,2)}
+    }
+   }else flow.issue(key,e,()=>box.isConnected?plateRead(key,n):binary(key));
   }finally{
    if(url)URL.revokeObjectURL(url);
    if(box.isConnected)reading(flow.network())
   }
  }
  photoTicker=reading;
- reopen.onclick=()=>{reopen.hidden=true;flow.retry(src,()=>plateRead(src,3))};
+ reopen.onclick=()=>{reopen.hidden=true;if(decodeNotice)plateRead(src,3);else flow.retry(src,()=>plateRead(src,3))};
  if(drawing){
   try{const base=motor?.proof(id);if(base)present(base,1,'展厅预览')}catch{}
  }
- const quick=hi?'art'+id:src.startsWith('label')?'small'+src:src.startsWith('card')?'smallseat'+k:src.startsWith('art')&&!rank?'mini'+id:src.startsWith('stone')&&!idx?thumb(o):'';
+ const quick=src.startsWith('archive')?'original'+id:src==='fieldA00'?'frameA00':hi?'art'+id:src.startsWith('label')?'small'+src:src.startsWith('card')?'smallseat'+k:src.startsWith('art')&&!rank?'mini'+id:src.startsWith('stone')&&!idx?thumb(o):'';
  // Start the preview before the larger file. Late responses can only increase detail.
- if(quick&&flow.fileSize(quick)&&(!rank||flow.ledger.get(src)?.state!==2))plateRead(quick,2);
+ let quickStarted=false;
+ if(quick&&flow.fileSize(quick)&&(!rank||flow.ledger.get(src)?.state!==2)){quickStarted=true;plateRead(quick,2)}
  plateRead(src,3);
  box.onwheel=e=>{e.preventDefault();const r=box.getBoundingClientRect();scalePhoto(Math.exp(-e.deltaY*.0019),e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)};
  let swipe=null,lastTap=null;
@@ -3933,12 +3987,19 @@ const phonePortrait=matchMedia('(orientation: portrait)');
 const fullNode=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const fullAPI=()=>!!(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false||
  pageRoot.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false);
-let fullPending=false,fullBefore=false,tipTimer=0,turnTimer=0,offerPending=false;
+const hintFull=$('#hintFull13'),hintOnly=$('#onlyFull15'),hintLater=$('#later13');
 const simple=()=>document.body.classList.contains('lite13');
-const seenTip='hmz.mobile.welcome.13';
+const displayFull=matchMedia('(display-mode: fullscreen)');
+const phoneView=()=>touchable&&(mobileLayout()||matchMedia('(any-pointer: coarse)').matches);
+const mayTurn=()=>phoneView()&&phonePortrait.matches&&typeof window.screen.orientation?.lock==='function';
+let fullPending=false,fullBefore=false,turnTimer=0,heldTurn=false,entryFocus=null;
 function dismissTip(){
- clearTimeout(tipTimer);welcome.hidden=true;offerPending=false;
- try{sessionStorage.setItem(seenTip,'1')}catch{}
+ if(welcome.hidden)return;
+ if(welcome.open&&welcome.close)welcome.close();
+ welcome.removeAttribute('open');welcome.hidden=true;
+ document.body.classList.remove('ask15','legacyAsk15');
+ const focus=entryFocus?.isConnected?entryFocus:cv;
+ entryFocus=null;stop();focus.focus?.({preventScroll:true});dirty=force=true
 }
 function fullState(announce=true){
  const active=fullNode()===pageRoot,exit=active||simple();
@@ -3953,68 +4014,123 @@ function fullState(announce=true){
   fullBefore=active;dirty=force=true
  }
 }
-function showTip(manual=false){
- clearTimeout(tipTimer);fullState(false);
- if(!ready||!mobileLayout()||(!touchable&&!manual)||mode||!desk.hidden||scope||watching>=0||rolling||visit||
-    document.hidden||document.body.classList.contains('quiet')||!$('#warning').hidden||
-    (!manual&&(location.hash||fullNode()||simple()||keys.size||walkingFinger||fingers.size||autoRun))){
-  welcome.hidden=true;return
+function syncQuestion(){
+ const tall=phoneView()&&phonePortrait.matches,active=fullNode()===pageRoot,exit=active||simple();
+ const rotate=!exit&&fullAPI()&&mayTurn();
+ let title,desc,accept=fullKey.getAttribute('aria-label'),later='暂不切换';
+ if(exit){
+  title=active?'退出全屏看展吗？':'恢复完整界面吗？';
+  desc=active?'退出后仍可在右上角切换全屏。':'恢复地图、图录和其他展厅工具。';
+  later='保持当前'
+ }else if(!fullAPI()){
+  title=tall?'要横屏看展吗？':'要收起工具栏吗？';
+  desc=tall?'请横放手机。本浏览器无法自动全屏，可以收起工具栏，留出更多空间。':'本浏览器无法自动全屏。精简界面后，可点右上角恢复工具栏。';
+  accept='精简界面';later='直接看展'
+ }else if(tall){
+  title=rotate?'要横屏并开启全屏吗？':'要全屏看展吗？';
+  desc=rotate?'横屏能看到更完整的展墙。若画面没有转动，请将手机横放。':'横放手机可切换到横屏。若画面没有转动，请检查系统的旋转锁定。';
+  if(rotate)accept='横屏并全屏'
+ }else{
+  title='要全屏看展吗？';
+  desc=phoneView()?'全屏能留出更多空间看画。轻点右上角可退出全屏。':'全屏能留出更多空间看画。按 F 键可随时切换。'
  }
- const tall=phonePortrait.matches,exit=fullNode()===pageRoot||simple();
- const help=fullAPI()?'左手移动 · 右手环视':'精简界面可收起工具栏';
- const text=tall?'将手机横过来。若画面没有转动，请检查系统的旋转锁定。':help;
  welcome.dataset.pose=tall?'tall':'wide';
- $('#hintTitle13').textContent=tall?'横屏看展，视野更开阔':'横屏漫游';
- $('#hintBody13').textContent=text;
- $('#hintFull13 span').textContent=fullKey.getAttribute('aria-label');
- $('#hintFull13 use').setAttribute('href',exit?'#shrink13':'#expand');
- $('#later13').setAttribute('aria-label',tall?'继续竖屏':'关闭提示');
- welcome.hidden=false;
- if(!tall&&!manual)tipTimer=setTimeout(dismissTip,6500)
+ $('#hintStatus15').textContent=active?'已全屏':simple()?'精简界面':tall?'当前为竖屏':phoneView()?'已横屏':'入馆提示';
+ $('#hintTitle13').textContent=title;$('#hintBody13').textContent=desc;
+ hintFull.querySelector('span').textContent=accept;
+ hintFull.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
+ hintLater.textContent=later;hintOnly.hidden=!rotate;
+ if(!rotate&&document.activeElement===hintOnly)hintFull.focus({preventScroll:true})
+}
+function showTip(manual=false){
+ fullState(false);
+ if(!ready||!welcome.hidden||fullPending||watching>=0||rolling||visit)return;
+ if(!manual&&(fullNode()||displayFull.matches||simple()||(!phoneView()&&!fullAPI())))return;
+ if(document.pointerLockElement)document.exitPointerLock();
+ stop();entryFocus=document.activeElement;syncQuestion();
+ welcome.hidden=false;document.body.classList.add('ask15');
+ try{welcome.showModal()}catch{
+  welcome.setAttribute('open','');document.body.classList.add('legacyAsk15');
+  hintFull.focus({preventScroll:true})
+ }
 }
 function welcomeStart(){
- fullState(false);
- if(!touchable||!mobileLayout()||location.hash||fullNode())return;
- try{if(sessionStorage.getItem(seenTip))return}catch{}
- offerPending=true;
- tipTimer=setTimeout(()=>{if(offerPending)showTip()},580)
+ // Ask once for this page entry. In-page travel and viewport changes never reopen it.
+ if(document.hidden){
+  const resumeEntry=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resumeEntry);showTip()}};
+  document.addEventListener('visibilitychange',resumeEntry)
+ }else showTip()
 }
 function respondTurn(){
+ if(!welcome.hidden)syncQuestion();
  clearTimeout(turnTimer);
  turnTimer=setTimeout(()=>{
-  if(!welcome.hidden)showTip();
   if(!ready)return;
   dirty=force=true;
   if(framing&&watching<0&&!scope)fitFrame();
   if(mode==='map')drawMap()
- },140)
+ },100)
 }
 if(phonePortrait.addEventListener)phonePortrait.addEventListener('change',respondTurn);
 else phonePortrait.addListener?.(respondTurn);
 window.screen.orientation?.addEventListener?.('change',respondTurn);
 window.addEventListener('orientationchange',respondTurn);
+window.addEventListener('resize',respondTurn);
+function releaseTurn(){
+ if(heldTurn){heldTurn=false;try{window.screen.orientation.unlock()}catch{}}
+}
 for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{
- fullPending=false;fullState();respondTurn()
+ if(fullNode()!==pageRoot)releaseTurn();
+ else dismissTip();
+ fullState();respondTurn()
 });
-for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{
- if((offerPending||!welcome.hidden)&&!e.target.closest?.('#welcome13'))dismissTip()
+displayFull.addEventListener?.('change',()=>{if(displayFull.matches)dismissTip()});
+window.addEventListener('pagehide',releaseTurn);
+welcome.oncancel=e=>{e.preventDefault();dismissTip()};
+welcome.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();dismissTip()}
+ else if(e.key==='Tab'){
+  const cycle=[hintFull,hintLater,...(hintOnly.hidden?[]:[hintOnly]),$('#closeHint15')];
+  e.preventDefault();
+  const i=cycle.indexOf(document.activeElement);
+  cycle[i<0?(e.shiftKey?cycle.length-1:0):(i+(e.shiftKey?-1:1)+cycle.length)%cycle.length].focus()
+ }
+ e.stopPropagation()
+});
+for(const type of ['pointerdown','click','wheel','keydown'])document.addEventListener(type,e=>{
+ if(!welcome.hidden&&!welcome.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
 },true);
-$('#later13').onclick=dismissTip;
-$('#hintFull13').onclick=()=>full();
-async function full(){
+hintLater.onclick=$('#closeHint15').onclick=dismissTip;
+hintFull.onclick=()=>full(!hintOnly.hidden);
+hintOnly.onclick=()=>full(false);
+async function full(rotate=false){
  if(fullPending)return;
  dismissTip();
  if(simple()||(!fullNode()&&!fullAPI())){
   document.body.classList.toggle('lite13');fullState(false);
-  toast(simple()?'全屏不可用 · 点右上角恢复':'已恢复界面',3100);return
+  toast(simple()?'已收起工具栏 · 点右上角恢复':'已恢复界面',3100);return
  }
  fullPending=true;
  try{
   if(fullNode())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-  else if(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false)await pageRoot.requestFullscreen({navigationUI:'hide'});
-  else await pageRoot.webkitRequestFullscreen();
+  else{
+   if(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false)await pageRoot.requestFullscreen({navigationUI:'hide'});
+   else await pageRoot.webkitRequestFullscreen();
+   fullState();
+   if(rotate&&fullNode()===pageRoot&&mayTurn()){
+    fullPending=false;
+    // Lock only after explicit consent. A rejected lock must not undo fullscreen.
+    try{
+     await window.screen.orientation.lock('landscape');heldTurn=true;
+     if(fullNode()!==pageRoot)releaseTurn();
+     else setTimeout(()=>{
+      if(heldTurn&&fullNode()===pageRoot)toast(phonePortrait.matches?'已全屏，请横放手机并检查旋转锁定':'已横屏 · 点右上角退出全屏',3200)
+     },500)
+    }catch{if(phonePortrait.matches&&fullNode()===pageRoot)toast('已全屏，请横放手机并检查旋转锁定',3600)}
+   }
+  }
  }catch{
-  toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可横屏看展或用浏览器菜单开启全屏',3000)
+  toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可用右上角按钮重试',3400)
  }finally{fullPending=false;fullState()}
 }
 function action(command){
@@ -4136,7 +4252,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code===boost)boost=''});
 function fallback(e){
- ready=false;desk.hidden=true;$('#cover').hidden=true;
+ dismissTip();ready=false;desk.hidden=true;$('#cover').hidden=true;
  const msg=e.status===403?'资源访问被拒绝，请在普通浏览窗口打开网页并允许发送网站来源。':'请确认网络畅通，浏览器已开启图形加速并支持 WebGL 2。';
  open('fallback','无法载入漫游','<div class="inner"><h2>黄苗子艺术馆</h2><p class="text">'+msg+'</p><p class="text">'+esc(String(e).slice(0,130))+'</p></div>');
  $('#panel>header').innerHTML='<span>未载入三维场景</span><a href="" class="pill">重新打开</a>';
@@ -4166,9 +4282,9 @@ async function init(){
   $('#cover').className='done';setTimeout(()=>$('#cover').hidden=true,500);
   cv.focus({preventScroll:true});document.body.dataset.ready='1';
   if(restoredCast)return;
-  welcomeStart();
   if(details)reader(details);
   else if(route[0]==='map')map(['load','flat','jobs'].includes(route[1])?route[1]:'scene');
+  welcomeStart();
  }catch(e){fallback(e)}
 }
 init()

@@ -983,39 +983,6 @@ body.controls #stream,body.controls #warning{display:none}
  #moveDock{left:calc(var(--sl) + 37px)}
 }
 
-/* A one-visit welcome, outside the thumb paths. */
-#hud #welcome13{
- position:absolute;left:50%;top:calc(var(--st,0px) + clamp(112px,17vh,178px));transform:translateX(-50%);
- width:min(338px,calc(100vw - 32px));padding:17px 17px 13px;
- font:400 13px/1.56 var(--ui);letter-spacing:normal;pointer-events:none;
- background:linear-gradient(120deg,#19201ff5,#1a1a1aec);color:#fff9ed;
- border:1px solid #fff0ce45;border-radius:16px;box-shadow:0 12px 32px #070d1045,inset 0 1px #ffffff0d;
- backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);text-shadow:none;
- z-index:9;animation:welcomeIn13 .25s ease both
-}
-.hint13{display:flex;align-items:center;gap:15px}
-.hint13 small{display:block;font-size:11px;letter-spacing:.2em;color:#ecd09d;margin-bottom:3px}
-.hint13 strong{display:block;font:600 18px/1.35 var(--font);letter-spacing:.04em}
-.hint13 p{font-size:12px;color:#e1dbd1;line-height:1.65;margin:5px 0 0}
-#hud .turn13{width:45px;height:45px;flex:none;color:#f2d196;stroke-width:1.8;overflow:visible}
-.turn13 g{transform-origin:center;animation:turnPhone13 3.4s ease-in-out 3}
-.hintActions13{display:flex;align-items:center;gap:8px;margin-top:13px}
-#hud #welcome13 button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;font:550 14px/1.2 var(--ui);border-radius:10px;min-width:0;letter-spacing:.04em;padding:0 9px;touch-action:manipulation}
-#hud #hintFull13{background:#f0d5a0;color:#26241c}
-#hud #later13{color:#eee7d9;border:1px solid #dfd3bb4a}
-#hud #welcome13 button:active{opacity:.76;transform:scale(.97)}
-#hud #welcome13 button svg{width:17px;height:17px}
-#hud #later13 svg{display:none}
-#hud #welcome13[data-pose=wide]{top:calc(var(--st,0px) + 66px);display:flex;width:max-content;max-width:calc(100vw - 140px);align-items:center;padding:6px 5px 6px 16px;gap:16px;border-radius:14px}
-#hud [data-pose=wide] :is(small,.turn13,#later13 span){display:none}
-#hud [data-pose=wide] #later13 svg{display:block}
-#hud [data-pose=wide] .hintActions13{margin:0;gap:1px}
-#hud [data-pose=wide] .hint13 strong{font:600 14px/1.55 var(--ui);letter-spacing:.1em}
-#hud [data-pose=wide] .hint13 p{font-size:11px;line-height:1.45;margin:0}
-#hud #welcome13[data-pose=wide] button{flex:none;font-size:13px}
-#hud #welcome13[data-pose=wide] #later13{width:42px;border:0}
-#world:has(#welcome13:not([hidden]))~#stream{display:none}
-body:has(#warning:not([hidden])) #hud #welcome13,.projecting #hud #welcome13,body.controls #hud #welcome13,body.scoped #hud #welcome13{display:none}
 #hud nav #full[aria-pressed=true]{color:#ffe0ab}
 body.lite13 #hud :is(#brand,#compass,#where,nav button:not(#full),nav i,#guide){display:none}
 body.lite13 #hud nav{margin-left:auto}
@@ -1023,42 +990,65 @@ body.lite13 #hud nav #full:before{display:none}
 body.lite13 #hud nav #full .phoneOnly{display:block}
 .handSet .reopen13{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;background:#f1d3920a;border:1px solid #f1d39235;border-radius:8px;min-height:42px;color:#f5d9a5}
 .reopen13 svg{height:17px;width:17px}
-@keyframes welcomeIn13{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
-@keyframes turnPhone13{0%,13%,100%{transform:rotate(0)}44%,78%{transform:rotate(-90deg)}}
-@media (prefers-reduced-motion:reduce){#hud #welcome13,.turn13 g{animation:none}}
-@media (orientation:portrait) and (max-height:713px), (orientation:portrait) and (max-width:360px){
- #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 106px);padding:11px 14px 10px}
- .hint13 strong{font-size:16px}.hint13 p{font-size:11px;line-height:1.5;margin:3px 0 0}.hintActions13{margin-top:8px}
- #hud .turn13{width:36px;height:36px}
-}
-@media (orientation:portrait){
- .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 96px);padding:10px 12px;width:min(294px,100vw - 32px)}
- .spreadKeys #hud #welcome13 .hint13 p{display:none}
- .spreadKeys #hud #welcome13 .hint13{justify-content:center;gap:8px}
- .spreadKeys #hud #welcome13 .turn13{width:30px;height:30px}
- .spreadKeys #hud #welcome13 strong{font-size:15px}
- .spreadKeys #hud #welcome13 small{display:none}
- .spreadKeys #hud #welcome13 .hintActions13{justify-content:center;margin-top:4px}
- .spreadKeys #hud #welcome13 button{font-size:12px;max-width:101px}
-}
-@media (orientation:portrait) and (max-width:390px){
- .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 111px);width:calc(100vw - 166px);padding-inline:6px}
- .spreadKeys #hud #welcome13 .hint13 .turn13{display:none}
- .spreadKeys #hud #welcome13 strong{font-size:13px}
- .spreadKeys #hud #welcome13 .hintActions13{flex-direction:column;gap:0}
- .spreadKeys #hud #welcome13 button{width:100%;max-width:130px;min-height:38px}
- .spreadKeys #hud #welcome13 #later13{border:0}
-}
-@media (orientation:landscape) and (max-width:680px){
- .spreadKeys #hud #welcome13[data-pose=wide]{gap:3px;padding:3px 2px 3px 10px}
- .spreadKeys #hud #welcome13[data-pose=wide] p{display:none}
- .spreadKeys #hud #welcome13[data-pose=wide] strong{font-size:12px;letter-spacing:0}
-}
-
 @media (orientation:landscape) and (max-width:775px){
- .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 30px);gap:7px}
  .spreadKeys #hud #toast{max-width:37vw;left:calc(50% + 30px);font-size:11px;pointer-events:none}
 }
-@media (orientation:landscape) and (max-width:600px){
- .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 22px)}
+
+/* The entry question lives in the top layer, independent of either thumb layout. */
+#welcome13{
+ --edge15:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --cap15:max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+ position:fixed;inset:0;margin:auto;box-sizing:border-box;
+ width:min(390px,calc(100vw - 2 * var(--edge15)));max-width:none;
+ max-height:calc(100vh - 2 * var(--cap15));max-height:calc(100dvh - 2 * var(--cap15));
+ overflow:auto;overscroll-behavior:contain;padding:29px 26px 25px;border-radius:22px;
+ border:1px solid #f3d59a50;color:#faf6ed;font:400 14px/1.65 var(--ui);text-align:center;
+ background:radial-gradient(ellipse at 50% -35%,#6a594048,transparent 70%),linear-gradient(140deg,#252521,#1a1b1a 85%);
+ box-shadow:0 22px 70px #0007,inset 0 1px #fff1;animation:entryOpen15 .19s ease-out
 }
+#welcome13::backdrop{background:#0a090866;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+body.ask15 #world{pointer-events:none}
+body.ask15 :is(#stream,#warning,#toast){visibility:hidden}
+body.ask15 #hud,body.ask15 #moveDock{opacity:.34}
+body.legacyAsk15:before{content:"";position:fixed;inset:0;background:#0a090893;z-index:10002}
+.legacyAsk15 #welcome13{z-index:10003;height:fit-content}
+#welcome13 button{min-height:44px;touch-action:manipulation;letter-spacing:.02em}
+#welcome13 button:active{opacity:.74}
+#closeHint15{position:absolute;right:6px;top:6px;width:44px;border-radius:50%;color:#dbd3c5}
+#closeHint15:hover{background:#ffffff0b}
+#closeHint15 svg{width:18px;height:18px}
+.hintBadge15{display:grid;place-items:center;margin:auto;color:#f1d39a}
+.hintBadge15 svg{width:56px;height:56px;stroke-width:1.8;overflow:visible}
+#welcome13[data-pose=tall] .view15,#welcome13:not([data-pose=tall]) .turn13{display:none}
+.turn13 g{transform-origin:50% 50%;animation:turnPhone15 3.5s ease-in-out 3}
+#hintStatus15{margin:15px 0 5px;display:flex;align-items:center;justify-content:center;gap:10px;color:#e7ca95;letter-spacing:.13em;font:500 12px/1.6 var(--ui)}
+#hintStatus15::before,#hintStatus15::after{content:'';width:23px;height:1px;background:#e7ca9566}
+#hintTitle13{outline:none;margin:0;font:600 clamp(21px,5.8vw,25px)/1.45 var(--font);letter-spacing:.04em;text-wrap:balance}
+#hintBody13{font:400 14px/1.75 var(--ui);color:#d2cdc4;margin:9px auto 0;max-width:22em;text-wrap:pretty}
+.hintActions13{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.43fr);gap:11px;margin-top:22px}
+.hintActions13 button{padding:0 6px;gap:7px;min-width:0;border-radius:11px;font:550 15px/1.25 var(--ui);min-height:48px}
+#hintFull13{grid-column:2;grid-row:1;color:#292216;background:#f0d5a1}
+#hintFull13 svg{width:17px;height:17px}
+#hintFull13:hover{background:#fbe1b2}
+#later13{grid-column:1;grid-row:1;color:#f7efe2;border:1px solid #e3d7bb4a}
+#later13:hover{background:#fcf4e410}
+#onlyFull15{margin:5px auto -10px;padding:0 14px;font-size:13px;color:#ebd6b1}
+#onlyFull15:hover{text-decoration:underline}
+@keyframes entryOpen15{from{opacity:0;transform:scale(.972)}to{opacity:1;transform:scale(1)}}
+@keyframes turnPhone15{0%,12%,100%{transform:rotate(0)}45%,80%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){#welcome13,.turn13 g{animation:none}}
+@media(max-width:359px){
+ #welcome13{padding:23px 15px 18px}
+ #hintTitle13{font-size:20px}
+ .hintActions13{gap:7px}
+ .hintActions13 button{font-size:14px;gap:5px}
+}
+@media(max-height:445px) and (orientation:landscape){
+ #welcome13{width:min(434px,calc(100vw - 2 * var(--edge15)));padding:19px 28px 20px;border-radius:18px}
+ .hintBadge15 svg{width:41px;height:41px}
+ #hintStatus15{margin:7px 0 3px;font-size:11px}
+ #hintTitle13{font-size:22px}
+ #hintBody13{margin-top:6px;line-height:1.62;max-width:24em;font-size:13px}
+ .hintActions13{margin-top:16px}
+}
+@media(max-height:298px){.hintBadge15{display:none}#hintStatus15{margin-top:0}}
