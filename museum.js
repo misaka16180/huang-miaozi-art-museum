@@ -2219,11 +2219,13 @@ const readSetting=()=>{
   if(Number.isFinite(v.pace))pace=lim(v.pace,.45,2);
   if(Number.isFinite(v.rush))rush=lim(v.rush,1.25,2.5);
   picked3D=v.radar!==false;
+  if([0,1,2].includes(v.quality)){quality=v.quality;window.allowLeaves=!PORTABLE&&quality===2}
+  if(typeof v.still==='boolean')still=v.still;
   if(v.cam?.length===5&&v.cam.every(Number.isFinite)&&v.cam[0]>=-6&&v.cam[0]<34&&v.cam[2]>=-2&&v.cam[2]<56&&v.cam[1]>-.1&&v.cam[1]<4)customView=v.cam
  }catch{}
 };
 readSetting();
-function saveTools(){try{localStorage.setItem('hmz.tools.1',JSON.stringify({pace,rush,lookGain,moveSize,floatingPad,spreadKeys,keyLabels,hudOpacity,radar:picked3D,cam:customView}))}catch{}}
+function saveTools(){try{localStorage.setItem('hmz.tools.1',JSON.stringify({quality,still,pace,rush,lookGain,moveSize,floatingPad,spreadKeys,keyLabels,hudOpacity,radar:picked3D,cam:customView}))}catch{}}
 function applyHandSettings(){
  sizePad();saveTools();
  for(const el of document.querySelectorAll('.handSet [data-act^="hand."]')){
@@ -2235,44 +2237,77 @@ function applyHandSettings(){
  const opacity=$('#hudOpacity');
  if(opacity)opacity.nextElementSibling.textContent=Math.round(100*hudOpacity)+'%'
 }
+// Exploration contains things the visitor can actually use here. Preferences have their own entry.
 function gearMenu(){
+ const tools='<section><small>01　/　随身</small><h2>探索工具</h2><div class="fieldKit">'+
+  button('lens',icon('binoculars18')+'<span>'+(scope?'收起望远镜':'望远镜')+'</span><small>'+(mobileLayout()?'双指变焦':'按 O 切换')+'</small>')+
+  button('light',icon('bulb')+'<span>随身灯</span><small>'+(S.torch?'已开启 · 点按关闭':mobileLayout()?'点亮前方':'按 B 点亮')+'</small>',S.torch?'lit':'')+
+ '</div><h3>便携相机</h3><div class="portableCam">'+
+  button('plant',icon('pin')+(customView?'更新机位':'放在当前位置'))+
+  (customView?button('feed.3',icon('view')+'查看机位'):'')+
+  '</div><p id="camNote18" role="status">'+(customView?'已保存一个机位，随时可以切回查看。':'选好角度后放下相机，走到别处也能回看这个视角。')+'</p></section>';
  const machines=feeds.map((a,i)=>button('feed.'+i,icon('cam')+'<span><small>CAM　'+two(i+1)+'</small>'+a.name+'</span>'+icon('arrow'),'feedCard')).join('');
+ const cameras='<section><small>02　/　机位</small><h2>模拟监控</h2><div class="feeds">'+machines+'</div><p>从馆内的三个机位观察展厅。拖动环视，点「返回原地」继续漫游。</p></section>';
+ const shortcuts='<div class="kitLinks">'+button('exit',icon(beyondDoor()?'enter9':'out')+(beyondDoor()?'入馆':'出馆'))+button('quality',icon('view')+'前往庭院')+button('intro',icon('play9')+'展厅放映')+'</div>';
+ open('gear','探索','<div class="kit explorer18">'+tools+cameras+shortcuts+'</div>')
+}
+function chooseQuality18(n){
+ quality=n;window.allowLeaves=!PORTABLE&&n===2;force=dirty=true;
+ syncPrefs18();saveTools()
+}
+function syncPrefs18(){
+ for(const el of body.querySelectorAll('[data-act^="qualitySet."]')){
+  el.setAttribute('aria-pressed',String(+el.dataset.act.split('.')[1]===quality))
+ }
+ const hint=$('#qualityHint18');
+ if(hint)hint.textContent=['根据设备性能自动调整，适合日常看展。','降低渲染分辨率，优先保证移动流畅。','提高渲染分辨率，载入更多细节。移动网络下会增加流量。'][quality];
+ $('#sway18')?.setAttribute('aria-pressed',String(!still))
+}
+function settingsMenu(){
  const slider=(id,label,value,lo,hi,step)=>'<label class="kitRange"><span>'+label+'</span><input type="range" aria-label="'+label+'" id="'+id+'" value="'+value+'" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>';
  const diagram=spread=>'<svg class="diagram" viewBox="0 0 80 42" aria-hidden="true"><rect x="2" y="2" width="76" height="38" rx="7"/><path d="M35 21h10m-5-5v10" opacity=".55"/><circle cx="15" cy="27" r="7"/><g fill="currentColor" stroke="none"><circle cx="65" cy="30" r="4"/>'+(spread?'<circle cx="22" cy="11" r="4"/><circle cx="66" cy="11" r="4.5"/>':'<circle cx="54" cy="29" r="4"/><circle cx="67" cy="18" r="4.5"/>')+'</g></svg>';
- const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+'</div>':'';
- const thumb=mobileLayout()?
-  slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
+ const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','还原布局')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+'</div>':'';
+ const touch=mobileLayout()?slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
   '<div class="modes">'+button('padMode.1','浮动摇杆',floatingPad?'lit':'')+button('padMode.0','固定摇杆',!floatingPad?'lit':'')+'</div>':'';
- const section='<section><small>01　/　移动</small><h2>脚步与视野</h2>'+hands+slider('pace','行走速度',pace,.45,2,.05)+slider('rush','加速倍率',rush,1.25,2.5,.05)+
- '<div class="modes">'+[['慢行',.55],['漫游',1],['快走',1.55]].map(([v,m])=>button('paceSet.'+Math.round(m*100),v,Math.abs(pace-m)<.022?'lit':'')).join('')+button('paceSet.0','还原')+'</div>'+
- thumb+'<p>'+(mobileLayout()?'左手移动，右手转向。点摇杆上方的奔跑图标自动跑，再点或拨动摇杆停下。两种布局都支持同时操作。选「多指分区」时，左上按住变焦，右上点按跳跃。':'连续按两次 W 或 ↑，第二次按住即可加速。松开恢复，按住 Shift 也可加速。')+'</p><div class="toolButtons">'+(mobileLayout()?button('exit',icon(beyondDoor()?'enter9':'out')+(beyondDoor()?'入馆':'出馆'))+button('quality',icon('view')+'前往庭院')+button('help',icon('help')+'操作与画质')+button('intro',icon('play9')+'展厅放映'):'')+button('lens',icon('zoom')+(scope?'收起望远镜':(mobileLayout()?'望远镜':'望远镜　O')))+button('light',icon('bulb')+(S.torch?'关闭随身灯':(mobileLayout()?'随身灯':'随身灯　B')))+button('toggleRadar',icon('map')+(picked3D?'小地图 · 实景':'小地图 · 平面'))+button('openjobs',icon('signal')+'传输明细')+'</div></section>';
- const cameras='<section><small>02　/　机位</small><h2>模拟监控</h2><div class="feeds">'+machines+'</div><p>取自模型中三处摄像头的位置。拖动转向，可用加减键变焦。所有画面均在本机渲染。</p><div class="portableCam">'+button('plant',icon('pin')+(customView?'移到当前位置':'放置便携相机'))+(customView?button('feed.3','查看机位'): '')+'</div></section>';
- open('gear','探索工具','<div class="kit">'+displayBar17()+section+cameras+'</div>');
- syncDisplay17();
+ const qualityBar='<div class="modes picture18" role="group" aria-label="画质">'+['自动','流畅','精细'].map((name,i)=>button('qualitySet.'+i,name)).join('')+'</div>';
+ const view='<section><h2>画质与视角</h2>'+qualityBar+'<p id="qualityHint18" aria-live="polite"></p>'+
+  slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+
+  '<button class="keyNames" id="sway18" data-act="steady">行走起伏<i></i></button>'+
+  hands+'</section>';
+ const motion='<section><h2>'+(mobileLayout()?'移动与摇杆':'移动手感')+'</h2>'+
+  slider('pace','行走速度',pace,.45,2,.05)+slider('rush','加速倍率',rush,1.25,2.5,.05)+
+ '<div class="modes">'+[['慢行',.55],['漫游',1],['快走',1.55]].map(([v,m])=>button('paceSet.'+Math.round(m*100),v,Math.abs(pace-m)<.022?'lit':'')).join('')+'</div>'+
+  touch+'<p>'+(mobileLayout()?'左手移动，右手转向。摇杆推到外圈可冲刺，点奔跑图标可自动前进。':'按住 Shift 加速。也可以连按两次 W 或 ↑，第二次按住不放。')+'</p>'+
+  button('paceSet.0',icon('system16')+'还原移动与灵敏度','resetMotion18')+'</section>';
+ const extra='<div class="kitLinks">'+button('help',icon('help')+'操作说明')+button('advanced.analysis',icon('cube')+'渲染分析')+button('advanced.cache',icon('disks')+'缓存管理')+'</div>';
+ open('settings','设置','<div class="kit prefs18">'+displayBar17()+view+motion+extra+'</div>');
+ syncDisplay17();syncPrefs18();
  const update=()=>{
-  if(thumb){
+  lookGain=+$('#lookGain').value;
+  $('#lookGain').nextElementSibling.textContent=Math.round(lookGain*100)+'%';
+  if(hands){
    hudOpacity=+$('#hudOpacity').value;
    $('#hudOpacity').nextElementSibling.textContent=Math.round(100*hudOpacity)+'%';
-   lookGain=+$('#lookGain').value;moveSize=+$('#moveSize').value;
-   $('#lookGain').nextElementSibling.textContent=Math.round(lookGain*100)+'%';
+   moveSize=+$('#moveSize').value;
    $('#moveSize').nextElementSibling.textContent=Math.round(moveSize*100)+'%';
    sizePad()
   }
   pace=+$('#pace').value;rush=+$('#rush').value;
   $('#pace').nextElementSibling.textContent=(1.84*pace).toFixed(2)+' m/s';
   $('#rush').nextElementSibling.textContent=rush.toFixed(2)+' ×';
-  for(const el of document.querySelectorAll('.modes [data-act^="paceSet."]')){
-   const v=+el.dataset.act.split('.')[1];el.classList.toggle('lit',v!==0&&Math.abs(pace-v*.01)<.023)
+  for(const el of body.querySelectorAll('[data-act^="paceSet."]')){
+   const selected=Math.abs(pace-(+el.dataset.act.split('.')[1])*.01)<.023;
+   el.classList.toggle('lit',selected);el.setAttribute('aria-pressed',String(selected))
   }
  };
- for(const input of document.querySelectorAll('.kitRange input'))input.oninput=()=>{update();saveTools()};update()
+ for(const input of body.querySelectorAll('.kitRange input'))input.oninput=()=>{update();saveTools()};update()
 }
 function switchMini(yes){
  if(yes&&cv.dataset.flatPlan){yes=false;toast('此设备暂用平面地图')}
  picked3D=yes;saveTools();miniAim='';force=dirty=true;
  if(mode==='map'){
   document.querySelectorAll('[data-act^="radar."]').forEach(b=>b.classList.toggle('lit',+b.dataset.act.split('.')[1]===+yes))
- }else if(mode==='gear')gearMenu();
+ }
  else toast(yes?'小地图 · 实景透视':'小地图 · 平面',1200)
 }
 function scopeToggle(){
@@ -2351,12 +2386,18 @@ function powerChange(arr,index,mem){
  if(arr[index]>0){mem[index]=arr[index];arr[index]=0}
  else arr[index]=mem[index]||100
 }
-function showDesk(on=true){
+const advanced18=()=>tab==='analysis'||tab==='cache';
+let lastDeviceTab18='light';
+function showDesk(on=true,advanced=''){
+ confirmClear=false;
  if(on){
+  if(!advanced18())lastDeviceTab18=tab;
+  tab=advanced||lastDeviceTab18;
   stop();if(document.pointerLockElement)document.exitPointerLock();document.body.classList.remove('quiet');paintDesk();
  }else if(!mode&&ready)cv.focus({preventScroll:true});
  desk.hidden=!on;document.body.classList.toggle('controls',on);
- $('[data-act=desk]').setAttribute('aria-expanded',on);
+ desk.setAttribute('aria-label',advanced18()?'高级设置':'场景控制');
+ $('[data-act=desk]').setAttribute('aria-expanded',String(on&&!advanced18()));
  force=dirty=true;
 }
 let torchLevel=85;
@@ -2447,12 +2488,13 @@ function paintDesk(preserve=false){
   '<p>清除只移除本机的展馆资源，下次访问会重新加载。隐私模式、清理站点数据或存储空间不足都可能让缓存失效。首页仍需访问网络。</p><p>缓存密钥由浏览器保存。加密保护本地文件，浏览器显示时仍会解密。</p>';
  }else{
   section=split('渲染视图','<small>WEBGL 2</small>')+'<div class="segments">'+act('draw.0','实景',!S.drawing)+act('draw.1','结构视图',S.drawing)+'</div><p>结构视图会勾勒模型边缘，以琥珀色标出可交互部件。网格间距约 0.5 米。</p>'+
-  split('画面精度','')+'<div class="segments">'+['自动','流畅','精细'].map((v,i)=>act('quality.'+i,v,i===quality)).join('')+'</div>'+
-  row('行走起伏',flip('steady',!still,'行走起伏'))+
   '<hr>'+split('区域模型','<small>09</small>')+'<section id="sectors">'+coverage()+'</section><p>点选可前往。基础表示部分模型仍用轻量版，精细表示该区主要模型已载入精细版。</p><hr>'+split('实时渲染','<small>LIVE</small>')+'<div class="telemetry" id="telemetry"></div><p>'+(soft?'浏览器正在用软件绘制。建议开启硬件加速并重启浏览器。':'')+'三角面数按本帧送入渲染器的几何统计。资源大小包含从浏览器缓存读取的场景数据。</p>';
  }
- desk.innerHTML='<header><span><i></i>场景控制</span><span>'+act('reset','重置场景')+act('close',icon('x'),false,'关闭控制面板')+'</span></header>'+
-  '<div class="tabs">'+[['light','bulb','灯光'],['hardware','sliders','设备'],['analysis','cube','渲染'],['cache','disks','缓存']].map(([k,i,name])=>act('tab.'+k,icon(i)+name,tab===k)).join('')+'</div><div class="well">'+section+'</div>';
+ const advanced=advanced18();
+ const choices=advanced?[['analysis','cube','渲染分析'],['cache','disks','缓存管理']]:[['light','bulb','灯光'],['hardware','sliders','设备']];
+ const top=advanced?act('prefs',icon('back')+'设置'):act('reset','重置场景');
+ desk.innerHTML='<header><span><i></i>'+(advanced?'高级设置':'场景控制')+'</span><span>'+top+act('close',icon('x'),false,advanced?'关闭高级设置':'关闭控制面板')+'</span></header>'+
+  '<div class="tabs">'+choices.map(([k,i,name])=>act('tab.'+k,icon(i)+name,tab===k)).join('')+'</div><div class="well">'+section+'</div>';
  $('.well').scrollTop=scroll;desk.querySelectorAll('input').forEach(rangePaint);telemetry();reportCache()
 }
 function rangePaint(el){
@@ -2770,8 +2812,8 @@ function lamp(i){
 }
 function resetSetting(){
  if(rolling)stopFilm();
- Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=true;quality=0;window.allowLeaves=false;
- motor.display('');perLamp=false;torchLevel=85;torchStatus();toast('已恢复初始灯光、设备和画质')
+ Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;
+ motor.display('');perLamp=false;torchLevel=85;torchStatus();toast('已恢复初始灯光与设备')
 }
 desk.onclick=e=>{
  const b=e.target.closest('[data-ui]');if(!b)return;
@@ -2800,8 +2842,7 @@ desk.onclick=e=>{
  case 'slide':advance(n);break;
  case 'autoplay':if(slideAuto)slideAuto=false;else broadcast(S.slide,true);break;
  case 'draw':S.drawing=n;break;
- case 'quality':quality=n;window.allowLeaves=quality===2;break;
- case 'steady':still=!still;break;
+ case 'prefs':settingsMenu();return;
  case 'reset':resetSetting();break;
  }
  force=dirty=true;paintDesk(k!=='tab');
@@ -3199,7 +3240,7 @@ function stance(){
  $('#touchBtns button').setAttribute('aria-pressed',String(low))
 }
 function crouch(){if(seated)return rise();framing=null;cruise(false);viewHeight=viewHeight<1.08?1.58:.69;dirty=true;stance()}
-function rotate(dx,dy,f=.0025){
+function rotate(dx,dy,f=.0025*lookGain){
  if(dx||dy){leaving=0;framing=null}
  camera.yaw+=dx*f/Math.pow(zoom,.75);camera.pitch=lim(camera.pitch-dy*f/Math.pow(zoom,.75),-1.542,1.542);dirty=true;lastMove=performance.now()
 }
@@ -3405,7 +3446,7 @@ cv.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  let dx=pointX16(e)-drag.x,dy=pointY16(e)-drag.y;
  drag.dist+=Math.hypot(dx,dy);drag.x=pointX16(e);drag.y=pointY16(e);
- rotate(dx,dy,2.3/Math.min(viewW,viewH))
+ rotate(dx,dy,lookGain*2.3/Math.min(viewW,viewH))
 };
 cv.onpointerup=e=>{
  if(e.pointerType==='touch')return endLook(e);
@@ -3604,8 +3645,11 @@ function open(m,t,html){
  if(watching>=0)leaveFeed();
  if(!desk.hidden)showDesk(false);
  stop();if(document.pointerLockElement)document.exitPointerLock();
+ const fromPrefs=m==='help'&&mode==='settings';
+ $('#return').dataset.back=fromPrefs?'settings':'';
  mode=m;syncFilm();panel.hidden=false;panel.dataset.mode=m;$('#panel h1').textContent=t;
- $('#return span').textContent=m==='read'&&fromGallery?'返回图录':'返回漫游';body.innerHTML=html;body.scrollTop=0;panel.focus({preventScroll:true})
+ $('#return span').textContent=fromPrefs?'返回设置':m==='read'&&fromGallery?'返回图录':'返回漫游';
+ $('#return').setAttribute('aria-label',$('#return span').textContent);body.innerHTML=html;body.scrollTop=0;panel.focus({preventScroll:true})
 }
 function resume(){
  photoTicker=null;
@@ -3613,7 +3657,8 @@ function resume(){
  mode='';syncFilm();panel.hidden=true;body.replaceChildren();cv.focus({preventScroll:true});fromGallery=false;force=dirty=true;readSnapshot=null;cur=null;
 }
 function back(){
- if(mode==='read'&&fromGallery)gallery(true);else resume()
+ if(mode==='help'&&$('#return').dataset.back==='settings')settingsMenu();
+ else if(mode==='read'&&fromGallery)gallery(true);else resume()
 }
 // The oblique presentation and the overview share exactly the same mesh VAOs.
 const miniSheet=document.createElement('canvas'),wideSheet=document.createElement('canvas');
@@ -4027,8 +4072,8 @@ function reader(o,idx=0,saved=null){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['旋转与全屏','探索 → 画面显示'],['跳上桌面','向前移动时点跳跃'],['坐下','轻点椅面，拨摇杆起身'],['坐着观影','在报告席坐下后点放映'],['庭院侧门','轻点玻璃门或拉手'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃上桌','前进时按空格'],['坐下 / 起身','对准椅面按 E / 按 C 或移动'],['坐着观影','在报告席坐下后按 K'],['庭院侧门','对准玻璃或拉手按 E'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['旋转与全屏','探索 → 画面显示'],['前往内院球台','P'],['回到门口','Home']];
- open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text keyboardOnly">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text keyboardOnly">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，进入细看后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
+ const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','设置 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['旋转与全屏','设置 → 画面显示'],['画质与灵敏度','设置 → 画质与视角'],['跳上桌面','向前移动时点跳跃'],['坐下','轻点椅面，拨摇杆起身'],['坐着观影','在报告席坐下后点放映'],['庭院侧门','轻点玻璃门或拉手'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','设置 → 移动与摇杆'],['开灯、开窗','控制 → 灯光或设备'],['进出馆和放映','探索 → 入馆、出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃上桌','前进时按空格'],['坐下 / 起身','对准椅面按 E / 按 C 或移动'],['坐着观影','在报告席坐下后按 K'],['庭院侧门','对准玻璃或拉手按 E'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['旋转与全屏','设置 → 画面显示'],['画质与灵敏度','设置 → 画质与视角'],['前往内院球台','P'],['回到门口','Home']];
+ open('help','操作说明','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>'+(mobileLayout()?'触屏漫游':'键鼠漫游')+'</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><p class="text keyboardOnly">按 L 或点右上角的「控制」调节光线或开关设备。点「设置」里的「渲染分析」切换结构视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text keyboardOnly">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，进入细看后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 
 // The gallery is interactive as soon as it is ready. The portrait hint never owns focus or input.
@@ -4080,7 +4125,7 @@ function displayBar17(){
  '<button id="full" data-act="full">'+icon('expand')+'<span></span></button></div></div>'
 }
 function syncDisplay17(){
- if(mode!=='gear'||!$('#display17'))return;
+ if(mode!=='settings'||!$('#display17'))return;
  const active=fullNode()===pageRoot,exit=active||simple(),key=$('#full');
  const label=active?'退出全屏':simple()?'恢复界面':fullAPI()?'全屏':'精简界面';
  const turn=['','右转 90°','旋转 180°','左转 90°'][quarter];
@@ -4110,16 +4155,16 @@ function turnPage16(q,notice){
  if(notice)toast(notice,1900)
 }
 function adjustDisplay17(action,direction){
- if(mode==='gear')resume();
+ if(mode==='settings')resume();
  dismissTip();
  if(action==='full'){full();return}
  if(action==='wide17'){
   if(viewH>viewW&&fullAPI()&&!fullNode()&&!simple())full(true);
-  else if(viewH>viewW)turnPage16(1,'已横屏 · 可在「探索」中恢复');
+  else if(viewH>viewW)turnPage16(1,'已横屏 · 可在「设置」中恢复');
   return
  }
  if(action==='restore17'){releaseTurn();turnPage16(0,'已跟随系统方向');return}
- turnPage16(quarter+(direction==='left'?-1:1),'已旋转 · 在「探索」中调整方向')
+ turnPage16(quarter+(direction==='left'?-1:1),'已旋转 · 在「设置」中调整方向')
 }
 function respondTurn(){
  if(viewH<=viewW||quarter||fullNode())dismissTip();
@@ -4152,7 +4197,7 @@ async function full(rotate=false){
  dismissTip();
  if(simple()||(!fullNode()&&!fullAPI())){
   document.body.classList.toggle('lite13');fullState(false);
-  toast(simple()?'已收起工具栏 · 点「探索」恢复':'已恢复界面',3100);return
+  toast(simple()?'已收起工具栏 · 点「设置」恢复':'已恢复界面',3100);return
  }
  fullPending=true;
  try{
@@ -4166,7 +4211,7 @@ async function full(rotate=false){
     const ticket=++turnTicket16;
     const fallback=()=>{
      if(ticket!==turnTicket16||fullNode()!==pageRoot||viewW>=viewH)return;
-     turnPage16(1,'已横屏并全屏 · 可在「探索」中恢复')
+     turnPage16(1,'已横屏并全屏 · 可在「设置」中恢复')
     };
     if(!mayTurn())fallback();
     else{
@@ -4182,17 +4227,19 @@ async function full(rotate=false){
   }
  }catch{
   if(rotate&&viewH>viewW&&!fullNode())turnPage16(1,'已横屏 · 浏览器未允许全屏');
-  else toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可在「探索」中重试',3400)
+  else toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可在「设置」中重试',3400)
  }finally{fullPending=false;fullState()}
 }
 function action(command){
  const [a,b,c]=command.split('.');
  if(['movie','reel','definition','sound','detach','stopFilm'].includes(a)){filmAction(a);return}
  switch(a){
- case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
+ case 'desk':if(ready&&!mode)showDesk(desk.hidden||advanced18());break;
  case 'skip17':dismissTip();break;
  case 'rotate17':case 'restore17':case 'wide17':adjustDisplay17(a,b);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
+ case 'settings':if(mode==='settings')resume();else settingsMenu();break;
+ case 'advanced':resume();showDesk(true,b);break;
  case 'hand':spreadKeys=b==='1';applyHandSettings();break;
  case 'captions':keyLabels=!keyLabels;applyHandSettings();break;
  case 'defaultHand':spreadKeys=keyLabels=false;hudOpacity=.90;$('#hudOpacity').value=hudOpacity;applyHandSettings();break;
@@ -4200,17 +4247,22 @@ function action(command){
  case 'cruise':if(ready&&!mode&&!walkingFinger&&watching<0)cruise(!autoRun);break;
  case 'intro':resume();playIntro(true);break;
  case 'paceSet':{
-  $('#pace').value=b==='0'?1:+b/100;if(b==='0'){$('#rush').value=1.9;if($('#lookGain')){$('#lookGain').value=1;$('#moveSize').value=1;action('padMode.1')}}
+  $('#pace').value=b==='0'?1:+b/100;if(b==='0'){$('#rush').value=1.9;$('#lookGain').value=1;if($('#moveSize')){$('#moveSize').value=1;action('padMode.1')}}
   $('#pace').oninput();break
  }
  case 'feed':lookThrough(+b);break;
  case 'nextFeed':case 'prevFeed':{const n=customView?4:3;lookThrough((watching+n+(a==='nextFeed'?1:-1))%n);break}
  case 'leaveFeed':leaveFeed(true);break;
  case 'optical':zoom=lim(zoom*(+b?1.35:1/1.35),1,5);dirty=true;break;
- case 'plant':customView=[...camera.eye,camera.yaw,camera.pitch];saveTools();gearMenu();$('.portableCam button').textContent='已放置 · 更新位置';break;
+ case 'plant':{
+  customView=[...camera.eye,camera.yaw,camera.pitch];saveTools();
+  const slot=$('.portableCam');
+  slot.querySelector('[data-act=plant]').innerHTML=icon('pin')+'更新机位';
+  if(!slot.querySelector('[data-act="feed.3"]'))slot.insertAdjacentHTML('beforeend',button('feed.3',icon('view')+'查看机位'));
+  $('#camNote18').textContent='已记录当前位置和朝向，走到别处也能回看。';break
+ }
  case 'lens':resume();scopeToggle();break;
  case 'light':resume();toggleTorch();break;
- case 'toggleRadar':switchMini(!picked3D);break;
  case 'radar':switchMini(+b===1);break;
  case 'traffic':map('jobs');break;
  case 'openjobs':map('jobs',mode==='map');break;
@@ -4247,8 +4299,8 @@ function action(command){
  case 'leap':leap();break;
  case 'crouch':crouch();break;
  case 'zoom':framing=null;zoom=zoom<1.25?2:zoom<2.5?4:1;dirty=true;break;
- case 'qualitySet':quality=+b;window.allowLeaves=!PORTABLE&&quality===2;dirty=true;help();break;
- case 'steady':still=!still;help();break;
+ case 'qualitySet':chooseQuality18(+b);break;
+ case 'steady':still=!still;dirty=true;syncPrefs18();saveTools();break;
  }
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){b.blur();action(b.dataset.act)}});
@@ -4267,7 +4319,7 @@ window.addEventListener('keydown',e=>{
  }
  if(watching>=0&&!['KeyI','KeyN','ArrowLeft','ArrowRight','KeyR','KeyV','KeyJ','Equal','Minus','Digit0','KeyF'].includes(e.code))return;
  if(e.code==='Space'&&!mode&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();if(!e.repeat)leap();return}
- if(e.code==='KeyL'&&!e.repeat&&!mode){showDesk(desk.hidden);return}
+ if(e.code==='KeyL'&&!e.repeat&&!mode){showDesk(desk.hidden||advanced18());return}
  if(['INPUT','SELECT'].includes(e.target.tagName)&&(!desk.hidden&&/^Arrow|^Home|^End/.test(e.code)||mode))return;
  let k=e.code;
  if(k==='KeyT'&&!e.repeat&&(!mode||mode==='gear')){action('gear');return}
