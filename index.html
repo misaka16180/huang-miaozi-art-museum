@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RNnfcW7cPSffAF9pFfyiFOVCRPZN1es22UkOoB2btN0='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rEdDj4nlYn8OFY+cOi1wB+Zr/1xPqZgoYx894XtrJoo='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -3508,8 +3508,10 @@ function sideTick(dt){
  const old=room.angles[223],dest=S.side[1]?.62:0;
  const shift=Math.fround(old+lim(dest-old,-dt*.95,dt*1.1));
  const d=v=>Math.hypot(x-7.863,z-20.02-v);
- if(old!==shift&&seated?.i!==52&&(d(shift)>.31||d(shift)>d(old))){
-  room.angles[223]=shift;plan.chairs[52][1]=chairEdges[52].z=chairEdges[52].b=20.02+shift;changed=true
+ if(old!==shift&&seated?.i!==52&&!chairTop(52,x,z)&&(d(shift)>.41||d(shift)>d(old))){
+  room.angles[223]=shift;plan.chairs[52][1]=20.02+shift;
+  for(const part of chairEdges[52]){part.z=part.restZ+shift;part.b=part.z+part.dz}
+  changed=true
  }
  if(changed)dirty=force=true
 }
@@ -4336,7 +4338,12 @@ function roomFrame(dt){
  if(slideAuto&&S.tv&&(slideTimer+=dt)>9){advance(1,true);if(!desk.hidden)paintDesk(true)}
 }
 
-function edge(x,z,a,b,w=0,kind=0){edges.push({x,z,a,b,w,kind,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2})}
+const radius=.173;
+function edge(x,z,a,b,w=0,kind=0){
+ const e={x,z,a,b,r:radius+w,kind,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2};
+ edges.push(e);return e
+}
+const closestT=(e,x,z)=>e.len?lim(((x-e.x)*e.dx+(z-e.z)*e.dz)/e.len,0,1):0;
 function rect(x,z,a,b,kind=0){
  solid.push([x,z,a,b]);edge(x,z,x,b,0,kind);edge(x,b,a,b,0,kind);edge(a,b,a,z,0,kind);edge(a,z,x,z,0,kind)
 }
@@ -4344,12 +4351,46 @@ function poly(v,w=0,kind=1){v.forEach(([x,z],i)=>edge(x,z,...v[(i+1)%v.length],w
 for(const r of plan.walls)rect(...r);
 for(const p of Object.values(plan.panels))edge(...p[0],...p[1],.094,2);
 plan.desks.forEach((p,i)=>poly(p,.008,10+i));
-const chairEdges=plan.chairs.map(([x,z])=>{edge(x,z,x,z,.124,3);return edges[edges.length-1]});
+const armchair=id=>id[0]==='B'||['C34','C35','C92','C93','C94'].includes(id);
+// Seat and rail heights come from the two chair meshes. Keep the old seat
+// clearance for narrow aisles. Only the raised rim blocks a jump above it.
+const chairEdges=plan.chairs.map(([x,z,yaw],i)=>{
+ const wood=armchair(room.furniture.names[i]),c=Math.cos(yaw),s=Math.sin(yaw),parts=[];
+ const at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
+ function part(u,v,a,b,r,top){
+  const e=edge(...at(u,v),...at(a,b),0,3);
+  e.r=r;e.top=top;e.restZ=e.z;parts.push(e)
+ }
+ part(0,0,0,0,radius+.124,wood?.394:.428);
+ if(wood){
+  part(-.25,-.266,.25,-.266,.061,.68);
+  for(const side of [-.25,.25])part(side,-.266,side,-.13,.057,.66)
+ }else{
+  part(-.12,-.236,.12,-.236,.068,.747);
+  for(const side of [-1,1])part(.12*side,-.236,.247*side,-.111,.058,.73)
+ }
+ return parts
+});
+function chairTop(i,x,z){
+ const parts=chairEdges[i],seat=parts[0];
+ if(Math.abs(z-seat.z)>.46||Math.abs(x-seat.x)>.46)return 0;
+ let y=0;
+ for(const e of parts){
+  const t=closestT(e,x,z),dx=x-e.x-t*e.dx,dz=z-e.z-t*e.dz;
+  // Exclude the tangent point: brushing a chair on foot must not lift us.
+  if(dx*dx+dz*dz<(e.r-.00001)**2)y=Math.max(y,e.top)
+ }
+ return y
+}
+function seatHeight(x,z){
+ let y=0;
+ for(let i=0;i<chairEdges.length;i++)y=Math.max(y,chairTop(i,x,z));
+ return y
+}
 for(const t of items.filter(a=>a.kind==='stone'))edge(t.pos[0],t.pos[2]-.065,t.pos[0],t.pos[2]+.09,.162,4);
 rect(7.12,47.25,8.72,49.6);rect(8.18,45.1,8.8,45.88);rect(5.46,44.5,5.76,45.23);rect(1.68,44.5,2.02,45.23);
 rect(7.27,.18,7.79,1.99);rect(7.72,4.86,8.59,6.05);rect(8.04,41.42,8.57,43.85);
 edge(2.62,5.52,4.94,5.52,.099,1);
-const radius=.173;
 function push(x,z,feet=0,recess=false){
  const east=recess?8.65:8.36;
  for(let j=0;j<5;j++){
@@ -4358,8 +4399,9 @@ function push(x,z,feet=0,recess=false){
   for(const e of edges){
    if(z>Math.max(e.z,e.b)+.65||z<Math.min(e.z,e.b)-.65||x>Math.max(e.x,e.a)+.65||x<Math.min(e.x,e.a)-.65)continue;
    if(e.kind>=10&&feet>=topY[e.kind-10]-.013)continue;
-   const t=e.len?lim(((x-e.x)*e.dx+(z-e.z)*e.dz)/e.len,0,1):0;
-   const dx=x-e.x-t*e.dx,dz=z-e.z-t*e.dz,d=Math.hypot(dx,dz),r=radius+e.w;
+   if(e.kind===3&&feet>=e.top)continue;
+   const t=closestT(e,x,z);
+   const dx=x-e.x-t*e.dx,dz=z-e.z-t*e.dz,d=Math.hypot(dx,dz),r=e.r;
    if(d<r&&d>1e-8){x+=dx*(r/d-1);z+=dz*(r/d-1);hit=true}
   }
   if(!hit)break
@@ -4376,7 +4418,7 @@ function validRoom(x,z){
   }
   if(inside)return false
  }
- const [a,b]=push(x,z);return Math.hypot(a-x,b-z)<.004
+ const [a,b]=push(x,z);return Math.hypot(a-x,b-z)<.004&&!seatHeight(x,z)
 }
 function free(x,z){
  if(valid(x,z))return [x,z];
@@ -4480,6 +4522,7 @@ function mapDraw(canvas,small){
  ctx.fillStyle='#e0d5bd7a';
  for(const [a,b,c,d] of solid)ctx.fillRect(a,b,c-a,d-b);
  for(const e of edges){
+  if(e.kind===3&&e.len)continue;
   ctx.strokeStyle=['#eee5d8a8','#e6d4b0ad','#f1d6a6d9','#f4e8cb99','#f1cc8e'][e.kind];
   ctx.lineWidth=[.04,.065,.14,.32,.28][e.kind];
   ctx.beginPath();ctx.moveTo(e.x,e.z);ctx.lineTo(e.a,e.b+.00001);ctx.stroke()
@@ -4635,7 +4678,7 @@ function sit(i,restore=null){
  if(i===52&&Math.abs(room.angles[223]-(S.side[1]?.62:0))>.01){toast('扶手椅正在移动，请稍候');return}
  stop();framing=null;
  seated={i,home:restore?.home||[camera.eye[0],camera.eye[2]],h:restore?.h||lim(viewHeight,1.45,1.77)};
- const height=i>=54?[.994,1.072,1.037][i-54]:id[0]==='B'||['C34','C35','C92','C93','C94'].includes(id)?1.12:1.16;
+ const height=i>=54?[.994,1.072,1.037][i-54]:armchair(id)?1.12:1.16;
  camera.eye=[x,camBase,z];viewHeight=height;lift=vertical=queued=landed=0;grounded=true;
  if(!restore){camera.yaw=pi-r;camera.pitch=id[0]==='C'?.054:-.08;zoom=1}
  stance();setTarget(null);force=dirty=true;lastMove=performance.now();
@@ -4686,8 +4729,8 @@ const supports=plan.desks.map((p,i)=>{
 });
 function supportAt(x,z){
  if(pingTable(x,z))return .754;
- let y=0;
  if(x>8.61||z<3.8||z>44.34)return 0;
+ let y=seatHeight(x,z);
  for(const t of supports){
   if(Math.abs(x-t.x)>2.8||Math.abs(z-t.z)>1.7)continue;
   const u=(x-t.x)*t.c+(z-t.z)*t.s,v=(z-t.z)*t.c-(x-t.x)*t.s;
@@ -4707,9 +4750,16 @@ function walkStep(x,z,dt,vx,vz){
   lift+=vertical*dt-4.905*dt*dt;vertical-=9.81*dt;
   const top=Math.max(0,2.94-viewHeight);
   if(lift>top){lift=top;vertical=Math.min(0,vertical)}
+  // Resolve touchdown before the horizontal sweep. Otherwise a descending
+  // foot a millimetre below the rail is pushed back out of the whole seat.
+  if(vertical<=0)lift=Math.max(lift,supportAt(x,z))
  }
- if(vx||vz)[x,z]=step(x,z,vx*dt,vz*dt,lift);
- const floor=supportAt(x,z);
+ const [a,b]=vx||vz?step(x,z,vx*dt,vz*dt,lift):[x,z];
+ let floor=supportAt(a,b);
+ // At tight corners one rim can push us slightly into its neighbour.
+ // Reject that step instead of treating an unreachable top as a landing.
+ if(floor>lift+.013)floor=supportAt(x,z);
+ else{x=a;z=b}
  if(lift<=floor+.00001||grounded&&lift-floor<.014){
   if(!grounded&&vertical<-.7)landed=still?0:.115;
   grounded=true;lift=floor;vertical=0
@@ -5836,7 +5886,13 @@ async function init(){
    if(route[0]==='console')relocate(3.81,40.445,1.102,pi,-.06);
    if(route[0]==='exit')exitWalk(false);
    if(route[0]==='table')relocate(2.77,15.4,1.53,pi/2,-.56);
-   if(route[0]==='chair')relocate(3.081,29.56,1.535,pi,-.75);
+   if(route[0]==='chair'){
+    const q=plan.chairs[room.furniture.names.indexOf(route[1])];
+    if(q){
+     const [x,z,r]=q;
+     relocate(x-.37*Math.sin(r),z-.37*Math.cos(r),1.53,pi-r,-.74)
+    }else relocate(3.081,29.56,1.535,pi,-.75)
+   }
    if(route[0]==='side')relocate(6.49,route[1]==='2'?19.995:15.512,1.54,pi/2,-.095);
    if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
   }
