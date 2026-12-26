@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qSZsa2GBVKucHOdhvmG/jbQP6DVZQiKiyHk+yy644vI='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IzxxX7tRIp/acbrUcAtMvnDDQUee4BEOKCMWGnl7omc='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -2017,6 +2017,27 @@ float handheld(vec3 v,vec3 n,float z){
 }
 vec3 skyTint(){return mix(vec3(.112,.153,.242),vec3(1.),sceneLight.y);}
 vec4 lut(int r,int c){return texelFetch(photometry,ivec2(c,r),0);}
+// The probe panoramas include the wooden frames. Keep their silhouettes off the
+// backing, and anchor penumbrae to the mounted works instead of the viewpoint.
+vec2 frameContact(vec3 p,vec3 n){
+ int bay=p.x<1.45?0:(p.x<6.45?1:2);
+ vec2 span=lut(256+clamp(int(floor(p.z)),0,45),bay).xy;
+ vec2 weight=vec2(0.);
+ for(int i=int(span.x);i<int(span.y);i++){
+  vec4 f=lut(i,0),ax=lut(i,1);
+  vec3 r=vec3(ax.x,0.,ax.y),u=lut(i,2).xyz,normal=cross(r,u);
+  vec3 v=p-f.xyz;float gap=-dot(v,normal);
+  if(dot(n,normal)<.74||gap<-.014||gap>.19)continue;
+  vec2 xy=vec2(dot(v,r),dot(v,u));
+  // The wood projects about 32 mm outside the print, with a little more
+  // shadow below the bottom rail. Retain local depth occlusion at the seam.
+  vec2 edge=max(abs(xy+vec2(0.,.009))-vec2(f.w,ax.z)-.032,0.);
+  float d=length(edge);
+  float shade=.23*(1.-smoothstep(0.,.075,d))+.09*(1.-smoothstep(.01,.14,d));
+  weight=max(weight,vec2(1.-smoothstep(.085,.245,d),shade));
+ }
+ return weight;
+}
 float emitLight(vec3 p,vec3 n){
  vec2 span=lut(clamp(int(floor(p.z)),0,51),2).xy;
  float energy=0.;
@@ -2227,6 +2248,17 @@ void main(){
   c+=(rnd-.5)*.025;
  }else if(m==3){
   c=base.rgb*(.95+.06*sun);
+ }else if(paint){
+  c=base.rgb*(.941+.064*sun);
+ }else if(m==31){
+  // All fine detail on a cloth partition (wires, catches, seams) is geometry.
+  // Projecting RGB onto this surface would stamp the photographed frame twice.
+  c=base.rgb*(.83+.085*sun+.055*N.y);
+ }else if(m==32){
+  // Satin finish on the actual moulding. Keep the bevel lit without projecting
+  // highlights or an adjacent canvas across the mitre.
+  float sheen=pow(max(0.,dot(reflect(-V,N),normalize(vec3(.35,.86,.38)))),18.);
+  c=base.rgb*(.79+.105*N.y+.14*sun)+vec3(.067,.053,.039)*sheen;
  }else{
   vec3 I=vec3(.0);float W=0.;
   vec2 dx=vec2(dFdx(P.x+P.y+P.z),dFdy(P.x+P.y+P.z));
@@ -2259,32 +2291,32 @@ void main(){
   float head=(1.-smoothstep(1.5,2.95,abs(P.z-40.9)))*(1.-smoothstep(.17,.65,abs(P.x-1.84)));
   float masonry=(1.-smoothstep(.013,.055,length(base.rgb-vec3(114.,110.,105.)/255.)))*step(.05,P.y);
   trust*=1.-max(max(reveal,head),masonry*.91);
-  if(paint){
-   float grain=dot(I,vec3(.25,.6,.15));
-   c=base.rgb*(.948+.075*sun);
-   // Never reproject a baked frame or reflection onto a work.
-   c=base.rgb*(.941+.064*sun);
-  }else{
-   float avg=dot(base.rgb,vec3(.33));
-   float diff=length(I-base.rgb);
-   float sim=1.-smoothstep(.165,.58,diff);
-   float f=mix(.15,.93,sim);
-   f=mix(f,.42+.51*sim,smoothstep(3.04,3.20,P.y));
-   f*=mix(.8,1.,smoothstep(.20,.26,avg));
-   f*=1.-.36*(1.-smoothstep(.54,1.06,P.y))*smoothstep(.02,.12,P.y)*smoothstep(3.5,4.1,P.z)*(1.-smoothstep(40.25,41.1,P.z));
-   if(P.y>.309&&P.y<.422&&P.z>30.&&P.z<38.&&P.x>1.6&&P.x<6.)f*=.05;
-   float baked=actor>0.?0.:min(1.,.18+sceneLight.z);
-   if(P.y>.15&&P.y<3.12&&dot(N.xz,N.xz)>.74&&avg>.31){
-    float spill=P.x<.55?sceneLight.w:(P.x>6.55?windowCircuit:middleCircuit);
-    baked*=mix(.32,1.,min(1.,spill));
-   }
-   c=mix(c,I,trust*f*baked);
-   if(P.y<.8&&P.y>.3&&N.y>.7&&avg<.47){
-    c+=.045*pow(max(0.,dot(reflect(-V,N),normalize(vec3(.5,.8,-.5)))),8.);
-   }
+  float avg=dot(base.rgb,vec3(.33));
+  float diff=length(I-base.rgb);
+  float sim=1.-smoothstep(.165,.58,diff);
+  float f=mix(.15,.93,sim);
+  f=mix(f,.42+.51*sim,smoothstep(3.04,3.20,P.y));
+  f*=mix(.8,1.,smoothstep(.20,.26,avg));
+  f*=1.-.36*(1.-smoothstep(.54,1.06,P.y))*smoothstep(.02,.12,P.y)*smoothstep(3.5,4.1,P.z)*(1.-smoothstep(40.25,41.1,P.z));
+  if(P.y>.309&&P.y<.422&&P.z>30.&&P.z<38.&&P.x>1.6&&P.x<6.)f*=.05;
+  float baked=actor>0.?0.:min(1.,.18+sceneLight.z);
+  if(P.y>.15&&P.y<3.12&&dot(N.xz,N.xz)>.74&&avg>.31){
+   float spill=P.x<.55?sceneLight.w:(P.x>6.55?windowCircuit:middleCircuit);
+   baked*=mix(.32,1.,min(1.,spill));
+  }
+  c=mix(c,I,trust*f*baked);
+  if(P.y<.8&&P.y>.3&&N.y>.7&&avg<.47){
+   c+=.045*pow(max(0.,dot(reflect(-V,N),normalize(vec3(.5,.8,-.5)))),8.);
   }
  }
-  c*=mix(1.,ao,stone?1.0:(tile?.56:.77));
+ // On the window side, retain the brick and timber textures but remove the
+ // colour spill just behind the real frames. Use a softer, stable contact term.
+ if((m==31||((m==2||m==0)&&P.x>6.45&&P.x<8.9))&&abs(N.y)<.32&&P.y>.23&&P.y<2.97&&P.z<45.){
+  vec2 contact=frameContact(P,N);
+  if(m!=31)c=mix(c,base.rgb*(.88+.13*N.y+.18*sun),contact.x);
+  ao=mix(ao,1.-contact.y,contact.x*.84);
+ }
+ c*=mix(1.,ao,stone?1.0:(tile?.56:.77));
  float day=sceneLight.y;
  if(P.z<45.17&&P.x>-.48&&P.x<8.93){
   float windowLight=smoothstep(.3,8.75,P.x);
@@ -2409,7 +2441,7 @@ function engine(cv,invalidate){
   else g.disable(g.BLEND);
  }
  let version=-1;
- bind(15);g.texStorage2D(T,1,g.RGBA32F,3,256);
+ bind(15);g.texStorage2D(T,1,g.RGBA32F,3,768);
  bind(14,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
  g.texImage2D(T,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
  let shownKey='',requested='',displayRatio=0;
@@ -2468,6 +2500,7 @@ function engine(cv,invalidate){
   const a=room.angles;g.uniform3f(p.movingBay,a[51*4+3],a[53*4+3],a[55*4+3]);
  }
  function lightUniforms(){
+  uploadFrames();
   passBay(shade);
   if(version!==room.version){
    bind(15);g.texSubImage2D(T,0,0,0,3,256,g.RGBA,g.FLOAT,room.lut);version=room.version;
@@ -2708,6 +2741,16 @@ function engine(cv,invalidate){
   for(let j=0;j<24;j++){
    let v=0,off=j*nv;
    for(let i=j;i<ofs;i+=24)whole[i]=v+=raw[off++]
+  }
+  // The indoor export uses solid RGB swatches, with no separate names for
+  // the display panels and the frame profiles. Classify only those three meshes.
+  if(id==='g1'||id==='g2'||id==='g4'){
+   for(let i=0;i<ofs;i+=24){
+    if(whole[i+15]||whole[i+19])continue;
+    const rgb=whole[i+16]<<16|whole[i+17]<<8|whole[i+18];
+    if(rgb===0x838791||rgb===0x80818a)whole[i+15]=31; // grey backing
+    if(rgb===0x935030||rgb===0x975030||rgb===0x6f3922||rgb===0x634838)whole[i+15]=32; // wood
+   }
   }
   const faces=new Uint32Array(whole.buffer,ofs,nf);
   for(let j=0,cur=0;j<nf;j++){
@@ -3005,6 +3048,30 @@ function engine(cv,invalidate){
    s.left=Math.min(s.left,u);s.right=Math.max(s.right,u);
    s.bottom=Math.min(s.bottom,t);s.top=Math.max(s.top,t)
   }
+ }
+ // The lighting LUT's first 256 rows remain reserved for the lamp rig.
+ // Index static frame bounds by longitudinal metre and side of the gallery.
+ let frameCount=-1;
+ function uploadFrames(){
+  if(frameCount===printPlanes.length)return;
+  frameCount=printPlanes.length;
+  const rows=new Float32Array(512*12),bins=Array.from({length:46*3},()=>[]);
+  for(const s of printPlanes){
+   const it=FLOOR.items[s.id-1];
+   if(it.kind!=='art'||!/^[LRIP]\d/.test(it.k))continue;
+   const [x,y,z]=it.pos,zone=x<1.45?0:x<6.45?1:2;
+   const halfW=(s.right-s.left)/2,halfH=(s.top-s.bottom)/2;
+   const span=Math.abs(s.rz)*halfW+Math.abs(s.uz)*halfH+.48;
+   const record=[x,y,z,halfW,s.rx,s.rz,halfH,0,s.ux,s.uy,s.uz,0];
+   for(let j=Math.max(0,Math.floor(z-span));j<=Math.min(45,z+span);j++)bins[3*j+zone].push(record)
+  }
+  let row=46;
+  for(let i=0;i<bins.length;i++){
+   rows[4*i]=256+row;
+   for(const rec of bins[i]){rows.set(rec,row*12);row++}
+   rows[4*i+1]=256+row
+  }
+  bind(15);g.texSubImage2D(T,0,0,256,3,row,g.RGBA,g.FLOAT,rows.subarray(0,12*row))
  }
  let frameView=null,sampleView=null;
  // Use the same pixel centre and projection as the depth-tested geometry pass.
