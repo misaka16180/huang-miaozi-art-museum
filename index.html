@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hUrqzkEoa//zhP6851lzJwJ3zEhTuQ+JwTQMUJIQK9E='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fo6PrmcLBa+mnP6/0C4wvNP+ZKvofRUeNaLwOkRpVNA='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -539,6 +539,77 @@ body.controls #stream,body.controls #warning{display:none}
 @media(max-width:740px){.viewer{--fit:.74}.viewer #photo{max-height:74%}}
 @media(max-width:740px) and (orientation:landscape){.viewer{--fit:.69}.viewer #photo{max-height:69%}}
 
+/* The lecture player belongs to the 3D screen. Avoid obscuring the image or its subtitles. */
+#reel:not(:fullscreen){position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;opacity:.001}
+#reel:fullscreen{width:100vw;height:100vh;background:#070707;object-fit:contain}
+#cinema,#cinemaHint{position:absolute;bottom:max(75px,calc(6vh + 24px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);background:linear-gradient(130deg,#121f20f5,#111716f2 65%,#1a2424f7);color:#fff9ef;z-index:5;border:1px solid #99e8db50;box-shadow:0 8px 38px #0005;backdrop-filter:blur(12px);border-radius:10px}
+#cinemaHint{font-size:14px;gap:11px;min-height:42px;padding:6px 16px;white-space:nowrap;letter-spacing:.07em}
+#cinemaHint svg{color:var(--signal)}
+#cinemaHint:hover{background:#183631;color:#befff5}
+#cinemaHint kbd{font-size:11px;min-width:21px;line-height:20px;border:1px solid #ffffff4a;border-radius:4px;color:#d8ece4}
+#cinema{width:min(572px,calc(100% - 32px));padding:9px 15px 7px;bottom:calc(20px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+.filmTop,.filmTime{display:flex;align-items:center;gap:10px}
+.filmTop button{height:35px;min-width:33px;border-radius:7px;font-size:12px;letter-spacing:.03em}
+.filmTop button:hover{color:var(--signal);background:#b7fef214}
+.filmTop svg{width:18px;height:18px}
+#playReel{background:var(--signal);color:#102d2a;border-radius:100%;width:36px;height:36px;flex-shrink:0}
+#playReel:hover{background:#cbfff6}
+#def9{font-family:var(--ui);color:var(--signal);border:1px solid #aaf3e43d;height:27px;padding:0 8px}
+#stopFilm{color:#f4d1a0}
+#cinema button:last-child{color:#e4c09c}
+.filmLabel{display:grid;gap:3px;text-align:left;flex:1;min-width:0}
+.filmLabel strong{font:600 16px var(--font);letter-spacing:.08em}
+.filmLabel span{font-size:11px;color:#c2d5cf;line-height:1.4}
+#cinema.waiting .filmLabel span{color:var(--gold)}
+.filmTime{gap:11px;font:11px Consolas,monospace;letter-spacing:.03em;color:#d1dcd9;margin-top:4px}
+#cinema input{width:68px;min-width:0;margin:0;height:18px;cursor:pointer;accent-color:var(--signal)}
+#cinema #seek9{flex:1;appearance:none;background:none}
+#seek9::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--signal) var(--done),#d4f4ed6b var(--done),#d4f4ed6b var(--buffer),#f3f8f82d var(--buffer));border-radius:3px}
+#seek9::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:var(--signal);margin-top:-4px}
+#seek9::-moz-range-track{height:4px;background:#d4f4ed6b}
+.projecting #guide,.projecting #target.screenAim,.projecting #aim:not(.found),.projecting #aim:has(~#target.screenAim),.quiet #cinema,.quiet #cinemaHint,.controls #cinemaHint,.watching #cinemaHint,.scoped #cinemaHint{display:none}
+#target.deviceAim.screenAim{top:auto;bottom:max(131px,calc(6vh + 82px + env(safe-area-inset-bottom)));transform:translateX(-50%)}
+.plateInfo{overflow-wrap:anywhere}
+@media(max-width:1220px){#guide span:nth-last-child(1),#guide i:nth-last-child(2){display:none}}
+@media(max-width:1000px){aside{gap:13px}aside button span{display:none}#guide{display:none}.projecting #where{display:none}}
+@media(max-width:800px),(pointer:coarse){
+ #cinema{bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 10px 6px}
+ #cinemaHint{bottom:calc(185px + env(safe-area-inset-bottom))}
+ #cinemaHint kbd{display:none}
+ #target.deviceAim.screenAim{top:61%;bottom:auto;transform:translate(-50%,-50%)}
+ .projecting #touchBtns{bottom:calc(112px + env(safe-area-inset-bottom))}
+ .projecting #touchMove{bottom:calc(108px + env(safe-area-inset-bottom))}
+ .filmTop{gap:5px}#cinema #gain9{display:none}
+ .filmTop button{min-width:31px}.filmLabel strong{font-size:14px}.filmLabel span{font-size:10px}
+}
+@media(max-height:530px){
+ #cinemaHint{bottom:14px}#target.deviceAim.screenAim{bottom:62px;top:auto;transform:translateX(-50%)}
+ #cinema{width:min(460px,calc(100% - 32px));bottom:7px;padding:5px 10px}
+ .filmTime{margin:0}.projecting #touchBtns{bottom:100px}.projecting #touchMove{bottom:99px}
+}
+@media(pointer:fine){#hud #target.feedAim{pointer-events:none}}
+@media(min-width:1001px) and (min-height:560px){
+ #hud #target.deviceAim.screenAim{top:auto;bottom:66px;left:calc(50% - 119px);height:42px;transform:translateX(-50%);border-radius:8px;background:#151b1de6;border:1px solid #99e8db42}
+ #cinemaHint{bottom:66px;left:calc(50% + 112px)}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #cinemaHint{bottom:auto;top:67%;min-height:40px}
+ #hud #target.deviceAim.screenAim{top:63%}
+ #touchBtns [data-act=exit]{display:none}
+ #hud footer aside{gap:16px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:720px){
+ #touchMove{bottom:74px}#touchBtns{bottom:84px}
+ #cinemaHint{top:67%}
+ #hud #target.deviceAim.screenAim{top:62%}
+}
+@media(min-width:620px) and (orientation:landscape) and (max-height:540px){
+ #hud #target.deviceAim.screenAim{bottom:12px;top:auto;left:calc(50% - 96px);transform:translateX(-50%);height:38px}
+ #cinemaHint{left:calc(50% + 98px);min-height:37px;bottom:12px;padding:6px 8px;font-size:12px}
+ .projecting #touchBtns{right:12px;bottom:14px;display:grid;grid-template-columns:auto auto}
+ .projecting #touchMove{left:14px;bottom:12px}
+ .projecting #cinema{max-width:calc(100% - 260px)}
+}
 #load.notice{width:min(440px,85%);letter-spacing:0;font-size:16px;line-height:1.7;color:#fffcf6}
 #load.notice h2{font-size:25px;font-weight:500;margin:0}
 #load.notice p{color:#ece0cb;margin:16px auto 28px}
@@ -553,6 +624,13 @@ body.controls #stream,body.controls #warning{display:none}
 <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></symbol>
 <symbol id="grid" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="18" rx="1"/><path d="M12 5v16M3 3q4-2 9 1 5-3 9-1M6 9h3m-3 4h3m6-4h3m-3 4h3"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="play9" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause9" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="loud9" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute9icon" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5ZM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="wide9" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/></symbol>
+<symbol id="off9" viewBox="0 0 24 24"><path d="M12 2v9M7 5a9 9 0 1 0 10 0"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M12 3H4v18h8M10 12h11m-4-4 4 4-4 4"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></symbol>
 <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M8 10.5h5m-2.5-2.5v5"/></symbol>
@@ -570,6 +648,18 @@ body.controls #stream,body.controls #warning{display:none}
 <main id="world">
 <canvas id="scene" tabindex="0" aria-label="第一人称漫游画面，按 W A S D 行走，拖动环视，按 E 查看"></canvas>
 <div id="touchMove"><span></span></div>
+<video id="reel" crossorigin="anonymous" preload="none" playsinline webkit-playsinline hidden aria-label="黄苗子简介 · 带字幕"></video>
+<section id="cinema" hidden aria-label="报告席放映控制">
+ <div class="filmTop"><button data-act="reel" id="playReel" title="播放或暂停 K" aria-label="播放介绍片"><svg><use href="#play9"/></svg></button>
+ <div class="filmLabel"><strong>黄苗子简介</strong><span id="reelInfo">带字幕 · 4 分 10 秒</span></div>
+ <button data-act="definition" id="def9" title="切换清晰度" aria-label="切换清晰度">720p</button>
+ <button data-act="sound" id="mute9" title="静音或恢复声音" aria-label="切换静音"><svg><use href="#loud9"/></svg></button>
+ <input type="range" min="0" max="100" value="60" id="gain9" aria-label="影片音量">
+ <button data-act="detach" title="放大影片" aria-label="放大影片"><svg><use href="#wide9"/></svg></button>
+ <button data-act="stopFilm" title="停止放映并关机" aria-label="停止放映"><svg><use href="#off9"/></svg></button></div>
+ <div class="filmTime"><output id="elapsed9">00:00</output><input id="seek9" type="range" min="0" step=".1" max="249.8" value="0" aria-label="放映进度"><output id="duration9">04:10</output></div>
+</section>
+<button data-act="movie" id="cinemaHint" hidden><svg><use href="#play9"/></svg><span>放映《黄苗子简介》</span><kbd>K</kbd></button>
 <div id="hud">
  <header><div id="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjYyIiBoZWlnaHQ9IjYyIiByeD0iNSIgZmlsbD0iI2E2M2MyZSIvPjxwYXRoIGQ9Ik05LjUgMTcuNWg0NU0yMSA5djE1bTIyLTE1djE1TTEyLjUgMjloMzl2MjRoLTM5ek0zMiAyOXYyNE0xMyA0MWgzOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmFmNWU4IiBzdHJva2Utd2lkdGg9IjQuMSIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg0K" alt=""><div>黄苗子艺术馆<small>HUANG MIAOZI ART MUSEUM</small></div></div>
  <div id="compass"><canvas width="680" height="110"></canvas></div>
@@ -578,10 +668,10 @@ body.controls #stream,body.controls #warning{display:none}
  <button id="target" data-act="inspect" hidden><kbd>E</kbd><span></span><svg><use href="#zoom"/></svg><small id="artSignal"></small></button>
  <footer>
   <button id="where" data-act="map" aria-label="展馆地图"><canvas id="radar" width="320" height="320"></canvas><span><small id="whereNum"></small><strong id="zone"></strong><b id="progress"></b><em id="walkStatus"></em></span></button>
-  <div id="guide"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走</span><i></i><span>拖动环视</span><i></i><span>滚轮变焦</span><i></i><span><kbd>空格</kbd> 跳跃</span><i></i><span><kbd>C</kbd> 蹲下</span></div>
-  <aside><button data-act="quality" title="前往内院球台 P" aria-label="前往庭院"><svg><use href="#view"/></svg><span>庭院</span></button><button data-act="help" title="操作说明 ?" aria-label="操作说明"><svg><use href="#help"/></svg></button></aside>
+  <div id="guide"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走</span><i></i><span>单击锁定 · 拖动环视</span><i></i><span>滚轮变焦</span><i></i><span><kbd>空格</kbd> 跳跃</span><i></i><span><kbd>C</kbd> 蹲下</span></div>
+  <aside><button data-act="exit" title="从感应门出馆 End" aria-label="从正门出馆"><svg><use href="#out"/></svg><span>出馆</span></button><button data-act="quality" title="前往内院球台 P" aria-label="前往庭院"><svg><use href="#view"/></svg><span>庭院</span></button><button data-act="help" title="操作说明 ?" aria-label="操作说明"><svg><use href="#help"/></svg></button></aside>
  </footer>
- <div id="touchBtns"><button data-act="crouch">蹲</button><button data-act="leap" aria-label="跳跃">跳</button><button data-act="zoom" aria-label="变焦"><svg><use href="#zoom"/></svg></button></div>
+ <div id="touchBtns"><button data-act="crouch">蹲</button><button data-act="exit" aria-label="从正门出馆" title="出馆"><svg><use href="#out"/></svg></button><button data-act="leap" aria-label="跳跃">跳</button><button data-act="zoom" aria-label="变焦"><svg><use href="#zoom"/></svg></button></div>
  <div id="toast" hidden></div>
 </div>
 </main>
@@ -631,6 +721,9 @@ function schedule(){
  if(!scheduled){scheduled=true;requestAnimationFrame(paintStatus)}
 }
 function setGroup(k){
+ if(k==='console9')return '报告席一体机';
+ if(k.startsWith('field'))return '现场合成';
+ if(k.startsWith('edition'))return '期刊封面';
  if(k==='index'||k==='rig')return '场景索引';
  if(/^light|^z/.test(k))return '环境光影';
  if(/^original/.test(k))return '画心底图';
@@ -794,7 +887,7 @@ const flow=window.flow={
   for(const [key,a]of batch)if(a.state!==1)batch.delete(key);
   schedule()
  },
- canRefine(k){const n=filesIndex['original'+k]?.[2];return n>0&&n<=5100000},
+ canRefine(k){const n=filesIndex['original'+k]?.[2];return n>0&&n<=6100000},
  size(k){return kb(filesIndex[k]?.[2]||0)},
  stats(){return kb(totalRead)+' · '+completed+' 项'}
 };
@@ -945,6 +1038,19 @@ try{
  const [data,devices]=await Promise.all([required('index',()=>unpack(indexFile,'index')),required('rig',()=>unpack(deviceFile,'rig'))]);
  window.SYS=devices;
  const files=filesIndex=data.objects;
+ const library={"files":{"originalA00":["ze6c7a7cc02669-000.webp","/3Q2aCvICk4nm+tDwUDQXJnyjIL3G0r9pi8JHsgTGeo=",5186062],"artA00":["ze6c7a7cc02669-001.webp","lOjiuu46AHzhFp/N+Wi2jmAHvFszxQZParZMPgOz2HM=",139348],"originalI00b":["ze6c7a7cc02669-002.webp","8Fx/+ppMvnXnnvQZMhiOyf3Dnbl33+cJoq4tEAeEDdE=",2406368],"artI00b":["ze6c7a7cc02669-003.webp","/6l4YTb0CW/VwJJqCjMkEOmV7p8LgyflpD/kNjJIw0s=",302550],"originalI01a":["ze6c7a7cc02669-004.webp","eKS0Z/94xsnyK5FQIaOc930vitWi1HzIyqyBVKgmums=",3413754],"artI01a":["ze6c7a7cc02669-005.webp","p9y0V3cCT92Jd+TwlVIty0/x1Af+CZBmlmnwsxqWZYY=",488598],"originalI01b":["ze6c7a7cc02669-006.webp","pS9HkvpX76xWT/zaaoU89C8gLWICKP5yVhqkCXCGjJU=",955418],"artI01b":["ze6c7a7cc02669-007.webp","r6BYObVH9FbK7I8SxqlrjDmhPg68V568S5iXV93c59o=",214588],"originalI02a":["ze6c7a7cc02669-008.webp","zXHQIAHl49kCJFXnxGEc7KJheV0Q5MWYRtoY8x1dbwc=",392434],"artI02a":["ze6c7a7cc02669-009.webp","KDHIvvx2/1qWyg5k6HjdAPdnpmTcOCMMhURJXGorsCk=",228096],"originalI02b":["ze6c7a7cc02669-010.webp","a+sWiCp8Fh2BBgn0mK5ulpGfQDJKx1xRRG3hdND0wRA=",1293788],"artI02b":["ze6c7a7cc02669-011.webp","YJxrILkYdwA3VrIeyOt3za2FmPov8FlXRgZoYky2HnY=",130552],"originalI03a":["ze6c7a7cc02669-012.webp","5Ugm3ESNfxSnSYcCRFC6n+dVX3A8Z84ADYxCvaetHlk=",502524],"artI03a":["ze6c7a7cc02669-013.webp","QoBXKFgbhXNSdMxEqVee2WEokbut1m87BCexm+HFwsI=",80276],"originalI05b":["ze6c7a7cc02669-014.webp","Z/6BQSj9VE5S53wpnv7YVfeIG7HviknxK0sm0RiR0Vs=",4119990],"artI05b":["ze6c7a7cc02669-015.webp","eCRAib9VGGwTHxJwwLh1fTbaibM+S8qVK/X1Sj3SM5U=",263108],"originalI06a":["ze6c7a7cc02669-016.webp","qG0BbbGgt/pa/CqWdkkfjVP3khjzAql2iFwJW42ErBA=",897704],"artI06a":["ze6c7a7cc02669-017.webp","X+31lat33+7yeP1hOpq+kE/pCzAcEyo0sXaFWmn3ytM=",124804],"originalI06b":["ze6c7a7cc02669-018.webp","5u5Dp59uDPvOGtFUKEc6jWqHVAJs6idF7eBEvIR1Qvg=",1464258],"artI06b":["ze6c7a7cc02669-019.webp","l0aQzwR7E/PdaU2cACRBH5KEzv47013JyiYUD1iVTkw=",167824],"originalI07a":["ze6c7a7cc02669-020.webp","B1Mb+N3IR3VyxeXMcy4S0BjYAvq9cRTd+m8W4NKgu3c=",2063278],"artI07a":["ze6c7a7cc02669-021.webp","OrrmujGjWF/6+decwfUMp0O4aF2lgYRpGQ38dvaRVrw=",253730],"originalI07b":["ze6c7a7cc02669-022.webp","qRlTbX+4TJ/L+W64JBFOjqa3a04TRA8X02is2dsW0eM=",2244430],"artI07b":["ze6c7a7cc02669-023.webp","1inTtWsMr2NP2q1oyrCZiW+L1kOUiPR9QILh8seFa4c=",106806],"originalI08a":["ze6c7a7cc02669-024.webp","Xgs/PvNzv16IXq4m/5E7Y6iZefzrxQFGRwxNpmiFHmo=",937516],"artI08a":["ze6c7a7cc02669-025.webp","LezLAwBt7hq5qOuZ799ai6iK1kMpT83iSLqH0oOPs1g=",120050],"originalI08b":["ze6c7a7cc02669-026.webp","lt3bBkG5+2dZJNksjGUjrWf9nOA+qNaAydTnX+utHH0=",2682106],"artI08b":["ze6c7a7cc02669-027.webp","EAuAD/8O0qcEjrbOp4U+RceBoY4TQtGPsldKqNcurWE=",322630],"originalI09a":["ze6c7a7cc02669-028.webp","FQyu3HfI//m+1cB7BmolT1jrCzacBVoTyftJlQ83Kgo=",2302868],"artI09a":["ze6c7a7cc02669-029.webp","Z7ktkz0az0EYpacINKDBPMl1jtp9g/6HrENryDLd7Eg=",475210],"originalI09b":["ze6c7a7cc02669-030.webp","ozcvgaeVVtRZWLkwZBxfnQ8oeLCBC6GVGGGl8vKzRPc=",1559452],"artI09b":["ze6c7a7cc02669-031.webp","7ZLEappURnBZEtYGdONRpswC3A7S2ysNlg3uFG4yTXo=",129476],"originalI10a":["ze6c7a7cc02669-032.webp","9wwos42jI5ZFixdE+MreK/WvvYgX5uxWWdfpMOlrDAY=",677932],"artI10a":["ze6c7a7cc02669-033.webp","G3oPs7YUhl1qRbchnGUJXETHWrEXpaHWXID7YFq3nT0=",82894],"originalL01":["ze6c7a7cc02669-034.webp","9lGKX7k+GWfW9pTj2ZXcpahv2FyNhcJFh7SKiN3nvMU=",1069774],"artL01":["ze6c7a7cc02669-035.webp","mtAx+nuq4yd7eDVUNv2WU7TfW7Q1xZxerQc10eSCqLI=",113138],"originalL02":["ze6c7a7cc02669-036.webp","XsTwj6J+DhO1Tx77hqHVkNfphZUziqT/GLAqWeZyLqc=",764770],"artL02":["ze6c7a7cc02669-037.webp","H3FOSUnspKg0epC+eLAnpzdkhETU+2aqFDt9d51wZzM=",259850],"originalL03":["ze6c7a7cc02669-038.webp","BuW+DD2RDP0Eg0rsDvonBKpycPGXXl3AMIy60ClxC+s=",956464],"artL03":["ze6c7a7cc02669-039.webp","+QfGvYlaQdT5mp87PD27jIyvfL67PU/pCAiQz394of4=",118126],"originalL04":["ze6c7a7cc02669-040.webp","A4BTYMBnog2JqEu90sPV32m5LPplK/veS1HFOyMLdWc=",269510],"artL04":["ze6c7a7cc02669-041.webp","UU4wuV9Q0BUoAMzElrwLsGecbk+BDaZDfx9ZpqhYQLM=",205362],"originalL05":["ze6c7a7cc02669-042.webp","LFj6B40MXNjlm+vp6sUvR2PdR4+/LHEdtRCkw4OAouQ=",759680],"artL05":["ze6c7a7cc02669-043.webp","EBfxchIBS3Rs+t2HA9BUOdhR+9urhroVZRSvw3Ph2oQ=",81286],"originalL06":["ze6c7a7cc02669-044.webp","29Au4UOt6a/VL8BLCV0DUiYQmmF/x0+NPGYDsxRbyH0=",357446],"artL06":["ze6c7a7cc02669-045.webp","+PjMGkY6LaGhYpAPWu/l7kD95Me9Ges7cd58Ro4LMmw=",276024],"originalL07":["ze6c7a7cc02669-046.webp","iadFopRULdoHdaw7pqemekWaX9xF9u755qqX1WZaxYU=",2011004],"artL07":["ze6c7a7cc02669-047.webp","ZhvHh3NHEXPB8omn0DPrnDRXbJFYlX0v84MGI3XAmZY=",89914],"originalL08":["ze6c7a7cc02669-048.webp","ErV+g7WSz2aYAO1UDr1MJaTb6Agrr1eFVPG3pFi29DY=",869526],"artL08":["ze6c7a7cc02669-049.webp","XigEa31iKnCQq1QYU2XyBSUN6tye2iy/tDrbfmgH80g=",122208],"originalL09":["ze6c7a7cc02669-050.webp","rq7CRBiBFfS+U+4xfJ2cOTwzEF0VV5eUeQNRPJNmUNc=",667382],"artL09":["ze6c7a7cc02669-051.webp","w1Ga290DxwerLfyH1M9hVMl0qKpSkj7mKnE8sAKxL+4=",191682],"originalL10":["ze6c7a7cc02669-052.webp","kXQHFn8Qoz3VjXCzfMvbDIB5pZXKOhOTJDh2zhQwIDI=",222072],"artL10":["ze6c7a7cc02669-053.webp","svB+M3YIt0hg8jvBHspwIEmvYsd98OBopFBCoABSmr8=",129944],"originalL11":["ze6c7a7cc02669-054.webp","vsRL+A4ss984Htu6bhZWh+hN+KAD8c19k6gPOZcS7Ng=",990110],"artL11":["ze6c7a7cc02669-055.webp","vFY0aFEp4mocKdA3+qbI/x++MMgarwhiwq7Gsp9Q7Ak=",348440],"originalL12":["ze6c7a7cc02669-056.webp","fOE5xLn2YcgO7QuONjIa7u8Vg3kykKA+Up1AL8sodmE=",406072],"artL12":["ze6c7a7cc02669-057.webp","lkFA7F9DnS0sHDz8rujZ+hsYkW+dDZznxwQA9tPtMEc=",151536],"originalL13":["ze6c7a7cc02669-058.webp","Cl047V21BSBn+5ffQjg9/9DV6CBnQsFHN3YmKKtzR5Q=",1091396],"artL13":["ze6c7a7cc02669-059.webp","B1kyDaKwixknjHdRTmjFC/elVnGMd3EFX80K3HFA5kY=",250560],"originalL14":["ze6c7a7cc02669-060.webp","XVvw6LZCnXp+eF0UPFb4z8QyO7Wi4j8Y0uBFZ3CDBSo=",539252],"artL14":["ze6c7a7cc02669-061.webp","ywW/saqrmOCvxu6zLqovltWXj6Ww/e1ML5iAhCvzeFk=",306616],"originalL15":["ze6c7a7cc02669-062.webp","bc1ChDWFs0niTGYx+PNt8Sr3DrJWbAqUDHaFZP9Nt4s=",1941214],"artL15":["ze6c7a7cc02669-063.webp","aPbRtp8xKIfup1/fL+B5ZfDVRABf30XlTNYavgr/3dY=",255524],"originalL16":["ze6c7a7cc02669-064.webp","qYbgDjh04r3MPHPtqKaz1KJcSN+5BzCEqkJqeJkiqUs=",605734],"artL16":["ze6c7a7cc02669-065.webp","Sg2xGYKLD/gstTdlaWW+L7wvd9du1RX4gMljc+Iiy+Y=",460588],"originalL17":["ze6c7a7cc02669-066.webp","KCZrRFqPOqYQjTNL6qwxamFSV5TLbt+iiZTGcrFSc2o=",1901086],"artL17":["ze6c7a7cc02669-067.webp","o+rZB3comUJk53AdAebnPIqFxSEgZVfytrEdem0aheQ=",295108],"originalL18":["ze6c7a7cc02669-068.webp","oOuL5JWnj45Ssy3a9u4RImTobuhtRy8Udfl9KTriDzw=",1624486],"artL18":["ze6c7a7cc02669-069.webp","M+idijWvQ4owIE0nxZNER30ELIrfaMcpkcYiChfSjwI=",129526],"originalL19":["ze6c7a7cc02669-070.webp","D72fR6kEBkKMXsSKjLEpYtR3ZUBhGH2zV7lNtMAzJYs=",581374],"artL19":["ze6c7a7cc02669-071.webp","xk5uznYQpgiFbrC0rA7CnDY/0+N069dh3nbTpVG4V08=",445272],"originalL20":["ze6c7a7cc02669-072.webp","l2YxFx12yYCAPlmyBckLbAl9IluLzbobT3byf/vDqvI=",639420],"artL20":["ze6c7a7cc02669-073.webp","c9EcLohbEGIWVzOUYXylHjHxUz5P7SbggjlslEtEiAs=",339924],"originalL21":["ze6c7a7cc02669-074.webp","dzUjrGe/ORrE/4nZSo2AOb7uNRGDmmVEks3ui6q2ypY=",1776702],"artL21":["ze6c7a7cc02669-075.webp","RnAat5NBQjcYzB2olqJcmvFbhSjAYXy3r1swQ8Os2do=",183900],"originalL22":["ze6c7a7cc02669-076.webp","OiHVJrJldFHgghgbcyRWxINSrjUZDLMsFMnD/P4SZBk=",532256],"artL22":["ze6c7a7cc02669-077.webp","ZrAkvHhMZq2RAJTtp6M97uuxgXUwFsWa15Fw2Dg/Lno=",356174],"originalL23":["ze6c7a7cc02669-078.webp","3OsD3xBfPcz8wONbUl/P/w0Dos7TPLA5RLG2lAd0p6A=",694402],"artL23":["ze6c7a7cc02669-079.webp","obOvcmXXSGhB3RZj3xfYw2l/tDNenNopkHXc2rItBlM=",479466],"originalL24":["ze6c7a7cc02669-080.webp","WHwWv0nUjBiHgDpzCnCqQweRIECHUZFVQ8zK5xkXHeg=",929074],"artL24":["ze6c7a7cc02669-081.webp","QcFjK3yHSn6OsYiKgA5qcQloDRNOSsoyaiJyaqIdR3Q=",136554],"originalL25":["ze6c7a7cc02669-082.webp","YKVv8YOJFT50SVnAzwa9FvRwa7i6+hbuYsK0Md0717I=",901150],"artL25":["ze6c7a7cc02669-083.webp","fPtqa3Fg3G2NKhD266gOg3RgGSd/5kAzIe0D35Q65E0=",91668],"originalP1b1":["ze6c7a7cc02669-084.webp","h6nBJSCOQgtBgnWTGKk3XZCstz2KzkroBbbCtZYSmD8=",415792],"artP1b1":["ze6c7a7cc02669-085.webp","LR8f3HPv5DK324vnK9rB7AyTcanosi/dSIaVFSESV5w=",114328],"originalP1b2":["ze6c7a7cc02669-086.webp","MvJii/chNsUhlPF47UftSIpNZeVdsBSNZOxCQ4tsfi8=",1185124],"artP1b2":["ze6c7a7cc02669-087.webp","c0/bpMnOJnZfrtwrKwCjDeF+dIqpTcj3zLoVglBB7Js=",246812],"originalP1f1":["ze6c7a7cc02669-088.webp","N71LoAEbtQjiT4kQqUNh7xuWf1oORhvPDuV6AwoW2SM=",722476],"artP1f1":["ze6c7a7cc02669-089.webp","Vqa7NbHK8H2aSW0CxRIGVRENDnx7bgxUyG4eCJ7Y1ro=",144444],"originalP2b1":["ze6c7a7cc02669-090.webp","GrWFe41Ki9Xz0PpvBwizOfFh3whM3719dHsZxpLqw7w=",219036],"artP2b1":["ze6c7a7cc02669-091.webp","U6SvqU5el4HNmYQXIL6F1/zj1pKjawP1fkvd6iRXS9k=",153408],"originalP2b2":["ze6c7a7cc02669-092.webp","QJeOyX4JS0+Wa0s8hPQU4cIg+dEVPqwXeKlPdsN5WGE=",481508],"artP2b2":["ze6c7a7cc02669-093.webp","L1nVvZ7YIedHmbweaS6XoCOjEDm6WuCXy2DAXmD1ygI=",271048],"originalP3b1":["ze6c7a7cc02669-094.webp","MMKMdE9vNkkcDknjoQw7fvH5Fhteyn/SEjhYvvZFEb0=",636990],"artP3b1":["ze6c7a7cc02669-095.webp","VD/TBSsQMN718PfIVJTExE7+221MJlG+hAbpW3ec//Y=",79056],"originalP3b2":["ze6c7a7cc02669-096.webp","Lqu3yjiNK3f80lD5At+fnDAEKQjyJZxeVu4hs83YaHQ=",955568],"artP3b2":["ze6c7a7cc02669-097.webp","e8oXRr3IvWT2hrB3AXXDsotxfPtFE0+nkloF7czAAJw=",102862],"originalP3f1":["ze6c7a7cc02669-098.webp","Sdn2hHvXkfVjvVFjScBbWJyp/NqMZM8LRe1hlkeiZhU=",710898],"artP3f1":["ze6c7a7cc02669-099.webp","3fX7xd2ol7JJVfbpwO5JKN+I1vJvWJmCjmJ9OG0s6Zo=",83944],"originalP3f2":["ze6c7a7cc02669-100.webp","IXKJBTTO9fCaOML3b1zzogwkCoKRfAJjV0FgzOqpGMs=",1963406],"artP3f2":["ze6c7a7cc02669-101.webp","8zFjlTtKNmSaDVKWI30gUai/+9S92cKajQAYypd8UZ0=",95138],"originalP4b1":["ze6c7a7cc02669-102.webp","6dgCjGjXhVD3SSPJGoXM2Jhqg9CoXo9Cca8Uh9fNMl4=",2304066],"artP4b1":["ze6c7a7cc02669-103.webp","RzJjpS8Zey6UVu04EpJniNS8ONsW4Av094of9whzdcQ=",107748],"originalP4f1":["ze6c7a7cc02669-104.webp","Yjz6qB/tPWGVB3DvPN+98V0c99P1vsQbHihjhSUvqaU=",1401222],"artP4f1":["ze6c7a7cc02669-105.webp","ZlT3aKhigvogeOVc1leBCNjc6RJxPttpn9MjSr0qQSc=",72620],"originalP4f2":["ze6c7a7cc02669-106.webp","3dDzYScWyR9RV9hCMvvS4XqoERYQetghx1/pZF9Kaw4=",1512744],"artP4f2":["ze6c7a7cc02669-107.webp","OOww6p6zSScsL5xTaPJAsj5jgXcksaC4PTq8WH4pWzA=",175274],"originalP5a1":["ze6c7a7cc02669-108.webp","5tEaQ+THWieJv+k2dYwPjfdxv5t4sl8tjgkphFdHVJ4=",3402492],"artP5a1":["ze6c7a7cc02669-109.webp","xS0xKiNBiIOLd/eDOhyQga3cBa+I5mvMvZabKeSjXqw=",226578],"originalP5a2":["ze6c7a7cc02669-110.webp","z37FtEsWQhqnOV7KtCZdBimRWbdlbUh9ysEwaZWgbB4=",1177562],"artP5a2":["ze6c7a7cc02669-111.webp","b+9mW+sVHqY7PTs/FmRhUm7Y2kzo75z02Vq7hUgOs2g=",112920],"originalP5b1":["ze6c7a7cc02669-112.webp","6Lex7KXC50HI9cTFs/B7Ofst+M3frgq6PEuKK9j6Eos=",977996],"artP5b1":["ze6c7a7cc02669-113.webp","EMh06HEqtaQdmODMlgjujDTcbaTx58eavnlKk0dwJMM=",81732],"originalP5b2":["ze6c7a7cc02669-114.webp","tw+rALU8Myf1KTftWNLyzHqYiAYrONmZD6/SdqWdaSk=",2334208],"artP5b2":["ze6c7a7cc02669-115.webp","4r//bLwc329dEZX1RqyKpSjTq5yu+1zn5gxjMKCQnCA=",122674],"originalP6a1":["ze6c7a7cc02669-116.webp","EkOM/LtVLztQnS2MQ3B+wYWF5S8wj4F030aKDVPx3Rc=",5660972],"artP6a1":["ze6c7a7cc02669-117.webp","c4wEKQDM2X+kpy3ogY87stibTWPkUCMtn4x12ELNAJQ=",304512],"originalP6a2":["ze6c7a7cc02669-118.webp","ncIyd5HvxbuvhhJYGCY+8h6vgDYkJCqYg/n5kryl+oA=",1460936],"artP6a2":["ze6c7a7cc02669-119.webp","lbyU39V9DhvBGGdKktJDeo4s6vgMm6OgBH+6e4ltsTE=",254768],"originalP6b1":["ze6c7a7cc02669-120.webp","AyPjQZ2euqAdXBYncrMFNYWmmB1X91Vjsofw7nW4KbA=",536116],"artP6b1":["ze6c7a7cc02669-121.webp","PzpUhxFyNk6GZzKSRkEodnEIX9QeiDPI3yIDM60zP88=",163370],"originalR00":["ze6c7a7cc02669-122.webp","2mdBsR5eNp/d/H3bzcaAI33WkywEOR6b/76IDzcCC4k=",466532],"artR00":["ze6c7a7cc02669-123.webp","I/QXAyV9R9eZ2yy8iUfk+CqaqWe7je3IUghM2l1QJ9k=",58604],"originalR01":["ze6c7a7cc02669-124.webp","pmZ07TPxBK7B/+qFvjlQV1R4D92qyyGzwASq2DG5S3g=",813918],"artR01":["ze6c7a7cc02669-125.webp","PuJIDeXcJrlPpTxbMcfV2zCRietHtwRtmja1Ne9O8p0=",92784],"originalR02":["ze6c7a7cc02669-126.webp","cXV44tIi9A8Fey1KU4wpQlbIdjMP/iz+cdi6UJFLZK0=",466968],"artR02":["ze6c7a7cc02669-127.webp","BF1j8B04ZYZrt8EoqI3NopehxFf4mkWYEC02Hd9tz4s=",58606],"originalR03":["ze6c7a7cc02669-128.webp","dI0CRMB4hzkJFJ7t3OU2jHmGaET0oGemygAfvReqccA=",1035028],"artR03":["ze6c7a7cc02669-129.webp","DERKHT6D4biqpyDuRyPoL7HpO9RCgCVpQa54vj9h+60=",104068],"originalR04":["ze6c7a7cc02669-130.webp","nUzZJCA6rAnn3BpHcf+gY8/h9r7a5W56E4z3syDllFI=",1088568],"artR04":["ze6c7a7cc02669-131.webp","/PlCUVzfCaahz7UbTGUlvP4Aqf+qXoJYowAY9u9Vcg0=",112550],"originalR05":["ze6c7a7cc02669-132.webp","/6dOKqR0phPScjueuZRV64/OdEh8ZERi7pzM6/r6QGs=",999346],"artR05":["ze6c7a7cc02669-133.webp","9VQcstAAA1TXOlyZAo7drM63C7DfarmKXc2WwPGAgtQ=",108830],"originalR06":["ze6c7a7cc02669-134.webp","R8H/hcgXjIAOvhm8bNvHCn+ZYr7RkG/M+s4xWB9HWQw=",778114],"artR06":["ze6c7a7cc02669-135.webp","Ce0zQvaPqSbvUPSU/J61Nh5M9CUxW76r9nej7P4MN8k=",90034],"originalR07":["ze6c7a7cc02669-136.webp","4WOMToFvFfNtf5gGJCK49Y+TPBFNy1lw5U2VUqMCpoA=",1079754],"artR07":["ze6c7a7cc02669-137.webp","G6bxupxsWFVCBNrE4m/Tkc8LvkgGw0h/fgiBf38dSRQ=",138500],"originalR08":["ze6c7a7cc02669-138.webp","+irm1vyVXee0as2OAB/afwGELLD7aYdqRMu3DZj8b10=",1854012],"artR08":["ze6c7a7cc02669-139.webp","rMgCSSFJNUyu4jvBgauccf7M76Mv3d79oL1dNYbP8BA=",363162],"editionP2f1":["ze6c7a7cc02669-140.webp","UHeSPCVoYXVX1inbO52l04myyvmsHLaaAg6gy8P3QSY=",367098],"editionP2f2":["ze6c7a7cc02669-141.webp","XD8e8nk14tZmWpQ9pSOHtNITh4R9XUugJngRdFsiLgE=",291798],"video720":["ze6c7a7cc02669-142.mp4","TWBkrnh3aNJLnxW3/Znv6q/9QqVCE/37QXSxg4q2lqY=",42152329],"video1080":["ze6c7a7cc02669-143.mp4","/HPjZsRU1iMEx726eWWx3AQ96sQVUn63ysqn6AaFplw=",81789322],"console9":["panel-745f9d30784b2155.bin","dF+dMHhLIVXWocZy2bXwICnheNVsDmNur7QfYWYwISw=",183469]},"meta":{"A00":["《黄苗子艺术馆》折页 · PDF 第 8 页",[9600,3989],[[5148,1992]],null,"书法墙的正文采用馆方折页图版，外缘保留现场装裱。可切换现场合成查看原有拍摄版本。"],"I00b":["展品移交表 · 序号 71",[4288,4291],[[2365,3028]],null,null],"I01a":["展品移交表 · 序号 67",[3985,3979],[[2706,2419]],null,null],"I01b":["展品移交表 · 序号 79",[2899,2899],[[1829,1894]],null,null],"I02a":["《黄苗子卷·绘画集》 · PDF 第 159 页",[1782,1779],[[827,841]],"墨荷","2003 年作。"],"I02b":["《黄苗子卷·绘画集》 · PDF 第 108–109 页",[5293,2775],[[2482,1848]],"枫叶",null],"I03a":["《黄苗子卷·书法集》 · PDF 第 128–129 页",[3653,1907],[[2180,1129]],null,null],"I05b":["展品移交表 · 序号 66",[2903,4878],[[2346,3546]],null,null],"I06a":["展品移交表 · 序号 81",[2730,4023],[[1676,2480]],null,null],"I06b":["展品移交表 · 序号 80",[2415,3557],[[1791,2249]],null,null],"I07a":["展品移交表 · 序号 53",[2515,3711],[[1791,2457]],null,null],"I07b":["展品移交表 · 序号 74",[2390,5095],[[822,4076],[822,4092]],null,null],"I08a":["展品移交表 · 序号 77",[1950,3754],[[1334,2480]],null,null],"I08b":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2739,4020],[[2143,2557]],null,null],"I09a":["展品移交表 · 序号 49",[2199,3254],[[1370,1824]],null,null],"I09b":["展品移交表 · 序号 46",[2152,4292],[[816,3307],[819,3307]],null,"中间的题款与两侧大字可以对读。转角处另有《荷花蜻蜓》展签，画集对应作品见 R07。"],"I10a":["展品移交表 · 序号 45",[1814,3600],[[674,2756],[664,2756]],null,null],"L01":["展品移交表 · 序号 56",[2092,4033],[[1679,3376]],null,null],"L02":["《黄苗子卷·绘画集》 · PDF 第 180 页",[2401,2392],[[1342,1602]],null,"2007 年作。"],"L03":["展品移交表 · 序号 44",[1731,3328],[[709,2756],[708,2756]],null,null],"L04":["《黄苗子卷·绘画集》 · PDF 第 141 页",[1452,1444],[[827,988]],null,"2000 年作。"],"L05":["展品移交表 · 序号 55",[2283,4419],[[1789,3376]],null,null],"L06":["《黄苗子卷·绘画集》 · PDF 第 138 页",[1194,1187],[[852,905]],"鹳鱼石斧","2000 年作。"],"L07":["展品移交表 · 序号 83",[2578,4973],[[1014,4205],[1009,4192]],null,null],"L08":["展品移交表 · 序号 48",[3139,1615],[[2480,1340]],null,null],"L09":["展品移交表 · 序号 59",[2554,2557],[[1791,1772]],null,null],"L10":["《黄苗子卷·绘画集》 · PDF 第 115 页",[1633,1634],[[827,793]],null,"1994 年作。"],"L11":["展品移交表 · 序号 57",[2159,2155],[[1791,1783]],null,null],"L12":["《黄苗子卷·绘画集》 · PDF 第 135 页",[2121,2116],[[932,859]],"金鱼和猫","2000 年作。"],"L13":["展品移交表 · 序号 58",[2755,2726],[[1791,1794]],null,null],"L14":["《黄苗子卷·绘画集》 · PDF 第 107 页",[1805,1773],[[827,825]],null,null],"L15":["展品移交表 · 序号 60",[3677,3674],[[2480,2438]],null,null],"L16":["《黄苗子卷·绘画集》 · PDF 第 158 页",[1451,1446],[[827,976]],"红荷蜻蜓","2003 年作。"],"L17":["《黄苗子艺术馆》折页 · PDF 第 5 页",[3256,1481],[[2784,1242]],"空山无人","2001 年作。“空山无人，水流花开”取自司空图《诗品》。"],"L18":["展品移交表 · 序号 63 / 《黄苗子卷·书法集》",[2085,4932],[[821,4086],[387,1896]],null,null],"L19":["《黄苗子卷·绘画集》 · PDF 第 134 页",[1438,1434],[[864,859]],"拓墨荷花","1999 年作。"],"L20":["《黄苗子卷·绘画集》 · PDF 第 193 页",[1883,1865],[[827,986]],null,"2010 年作。"],"L21":["展品移交表 · 序号 65",[4067,4028],[[3292,3434]],null,null],"L22":["《黄苗子卷·绘画集》 · PDF 第 194 页",[1591,1556],[[827,981]],null,"2010 年作。"],"L23":["《黄苗子卷·绘画集》 · PDF 第 128 页",[1590,1575],[[856,851]],"彩墨红白荷","1995 年作。"],"L24":["展品移交表 · 序号 64",[2208,4253],[[878,3543],[878,3543]],null,null],"L25":["《黄苗子艺术馆》折页 · PDF 第 5 页",[2998,5752],[[1487,2623]],null,"图版来自馆方折页。现场装裱与印刷图版的上下留白有所不同。"],"P1b1":["《黄苗子卷·绘画集》 · PDF 第 111 页",[2490,2483],[[1419,1429]],"水墨白荷","1992 年作。"],"P1b2":["展品移交表 · 序号 54",[2806,2799],[[1791,1681]],null,null],"P1f1":["《黄苗子卷·绘画集》 · PDF 第 150–151 页",[3074,1819],[[2233,1197]],"荷塘","2002 年作。"],"P2b1":["《黄苗子卷·绘画集》 · PDF 第 195 页",[1298,1295],[[827,983]],null,"2010 年作。"],"P2b2":["《黄苗子卷·绘画集》 · PDF 第 192 页",[1830,1827],[[827,978]],"梅石图","2010 年作。"],"P3b1":["展品移交表 · 序号 62",[1948,3752],[[1324,2756]],null,null],"P3b2":["展品移交表 · 序号 82",[2458,4737],[[1716,3477]],null,null],"P3f1":["展品移交表 · 序号 50",[3204,1130],[[2480,878]],null,null],"P3f2":["展品移交表 · 序号 68",[2380,5048],[[859,3940],[856,3927]],null,null],"P4b1":["展品移交表 · 序号 84",[5844,3009],[[3307,2467]],null,null],"P4f1":["展品移交表 · 序号 47",[2275,4535],[[1590,3169]],null,null],"P4f2":["《黄苗子卷·绘画集》 · PDF 第 152–153 页",[4599,2285],[[3307,1677]],"葫芦","2003 年作。"],"P5a1":["展品移交表 · 序号 70",[4945,2929],[[3307,2242]],null,null],"P5a2":["《黄苗子卷·绘画集》 · PDF 第 112–113 页",[4582,3101],[[2760,2033]],null,"1992 年作。"],"P5b1":["展品移交表 · 序号 52",[2251,4344],[[849,3564],[856,3560]],null,null],"P5b2":["展品移交表 · 序号 85",[2107,4971],[[808,4018],[807,4019]],null,null],"P6a1":["展品移交表 · 序号 76",[3475,5295],[[3175,4649]],null,null],"P6a2":["《黄苗子卷·绘画集》 · PDF 第 142 页",[2737,4186],[[1172,392],[1172,1140]],null,"2000 年作。"],"P6b1":["《黄苗子卷·绘画集》 · PDF 第 146–147 页",[2604,1545],[[1890,1248]],"紫藤（之一）","2002 年作。款识起句“矮纸斜行闲作草”，下方另题“紫藤一名葛藤”。请留意左侧墨藤转向右侧细枝的笔势。左下角现场展签写作《梅石图》，原位置保留。"],"R00":["展品移交表 · 序号 51",[3171,1146],[[2126,614]],null,null],"R01":["《黄苗子艺术馆》折页 · PDF 第 6 页",[2819,5382],[[1446,2317]],null,"1994 年作。"],"R02":["展品移交表 · 序号 61",[2277,4356],[[1405,2756]],null,null],"R03":["《黄苗子卷·绘画集》 · PDF 第 118 页",[2768,5288],[[1383,2229]],null,"1994 年作。"],"R04":["《黄苗子卷·绘画集》 · PDF 第 124 页",[2806,5358],[[1449,2312]],"鱼鸟","1994 年作。题识为“涉江。甲戌二月。苗子”。"],"R05":["展品移交表 · 序号 73",[3125,5888],[[1665,2682]],null,null],"R06":["展品移交表 · 序号 72",[3109,5919],[[1663,2670]],null,null],"R07":["《黄苗子卷·绘画集》 · PDF 第 122 页",[2792,5374],[[1421,2316]],"荷花蜻蜓","1994 年作。“静观”是画上的题识。蜻蜓停在荷枝上，水面的一道浓墨横过画心。"],"R08":["展品移交表 · 序号 78",[1995,3825],[[1206,2480]],null,null],"P2f1":["《黄苗子卷·绘画集》 · PDF 第 50 页",null,[[1100,1474]],"《小说》半月刊第六期封面画","1934 年 8 月发表。现场只展示了封面中的人物，切换到期刊封面可看完整版本。"],"P2f2":["《黄苗子卷·绘画集》 · PDF 第 60 页",null,[[1110,1422]],"《小说》半月刊第十三期封面画","1934 年 12 月发表。现场只展示了画面的一部分，切换到期刊封面可看完整版本。"]}};
+ for(const [key,r]of Object.entries(library.files)){
+  if(key.startsWith('original'))files['field'+key.slice(8)]=files[key];
+  files[key]=r
+ }
+ data.MUSEUM.plates=library.meta;
+ for(let a of data.MUSEUM.art){
+  const row=library.meta[a.id];if(!row)continue;
+  a.alias=a.title;
+  if(row[1])a.shape=row[1];
+  if(row[3])a.title=row[3];
+  if(row[4])a.note=row[4]
+ }
  vault.keep([indexFile,deviceFile,...Object.values(files)]);
  // Never weld backboards with their frames. All articulated groups use their exact vertex order.
  for(const k of ['g4',...Object.keys(SYS.parts)])delete data.LOW.meshes[k];
@@ -994,10 +1100,11 @@ function tick(dt,eye){
  }
  const dx=Math.abs(eye[0]-3.7372),dz=Math.abs(eye[2]-44.7534);
  const auto=state.mode==='auto';
- if(auto&&dx<2.25&&dz<2.38)trip=.93;
- else trip=auto?Math.max(0,trip-dt):0;
- // A user already in the clear opening is protected even in manual mode.
- const open=state.mode==='open'||trip>0||dx<1.85&&dz<.205;
+ // Egress and anti-pinch ranges both exceed the collision skin (.212 m).
+ const leaving=eye[2]<=44.7534&&dx<1.81&&dz<1.52;
+ if(auto&&dx<2.25&&dz<2.62||leaving)trip=.96;
+ else trip=Math.max(0,trip-dt);
+ const open=state.mode==='open'||trip>0||dx<1.85&&dz<.42;
  const target=open?0:1.5095;
  const old=angles[7],now=angles[7]=Math.fround(old+Math.sign(target-old)*Math.min((open?2.1:1.45)*dt,Math.abs(target-old)));
  angles[11]=-now;
@@ -1083,7 +1190,7 @@ const geoF=`#version 300 es
 precision highp float;
 in vec3 N,C;in vec2 U;
 flat in vec3 info;uniform float displayRatio;uniform sampler2D displayArt;
-uniform sampler2D art,wood,slips,focusArt,signs;
+uniform sampler2D art,wood,slips,focusArt,signs,fascia;
 uniform float fullArt;
 uniform vec4 crop;
 layout(location=0)out vec4 albedo;
@@ -1112,6 +1219,7 @@ void main(){
  if(m==2)c*=texture(wood,U,-.25).rgb;
  if(m==3)c=texture(slips,U,-.5).rgb;
  if(m==18)c=texture(signs,U,-.15).rgb;
+ if(m==29)c=texture(fascia,U,-.36).rgb;
  if(m==4)c*=mix(1.,.56,U.x);
  int type=m;
   if(info.z>=316.)type=27;
@@ -1218,7 +1326,7 @@ vec3 normalAt(vec2 st){
 // Each emitter is the lens or diffuser of an actual fitting in the Blender scene.
 uniform highp sampler2D photometry;
 uniform vec4 sceneLight;
-uniform vec3 lampColor;uniform float middleCircuit,windowCircuit;
+uniform vec3 lampColor;uniform float middleCircuit,windowCircuit,displayOn;
 uniform int analysis,fast;
 // A visitor light is attached to the camera and only illuminates the first visible surface.
 float handheld(vec3 v,vec3 n,float z){
@@ -1372,6 +1480,56 @@ void main(){
  float sun=max(0.,dot(N,normalize(vec3(.72,.54,.49))));
  vec3 c=base.rgb*(.88+.13*N.y+.18*sun);
  if(analysis==1){result=vec4(technical(P,N,z,ao,actor),1.);return;}
+ // Real front-panel geometry has its own finish so the low-frequency light probes
+ // cannot put the old photographed keys back on top of the new ones.
+ if(m>=28&&m<=30){
+   float rim=pow(1.-sat(dot(N,V)),3.);
+   float metal=pow(max(0.,dot(reflect(-V,N),normalize(vec3(.24,.58,-.78)))),18.);
+   vec3 roomTint=vec3(.115)+sceneLight.y*vec3(.493,.519,.535)+lampColor*(.328*sceneLight.z+.095*middleCircuit);
+   vec3 c2=base.rgb*(roomTint+handheld(V,N,z))*(.925+.09*N.y)+(.087*rim+.14*metal)*roomTint;
+   if(m==30)c2=displayOn>0.?vec3(.154,.977,.84):vec3(.87,.186,.081);
+   result=vec4(c2*mix(.75,1.,ao),1.);return;
+ }
+ if(actor==47.&&abs(P.z-40.793)<.036&&abs(P.x-3.8105)<.966&&abs(P.y-1.6635)<.554){
+   // Satin anti-glare glass. Project reflected rays into the actual ceiling and track light positions.
+   vec3 R=reflect(-V,vec3(0,0,-1));
+   float day=sceneLight.y,shine=pow(1.-abs(V.z),3.);
+   vec3 glass=vec3(.054,.063,.074)*(.24+.59*day+.43*sceneLight.z);
+   float edge=smoothstep(.85,.99,max(abs(P.x-3.8105)/.954,abs(P.y-1.6635)/.540));
+   float tilt=clamp(.78*R.y+.23,0.,1.);
+   glass+=vec3(.081,.094,.108)*(tilt*day+.64*shine);
+   vec3 bounce=vec3(0.);
+   if(R.y>.005){
+    vec2 hit=P.xz+R.xz*((3.382-P.y)/R.y);
+    float lobe=smoothstep(0.,.29,R.y);
+    float row=clamp(floor((38.77-hit.y)/3.248+.5),0.,9.);
+    vec2 lens=vec2(hit.x-3.0475,hit.y-38.77+row*3.248);
+    float off=clamp(floor(lens.x/2.575+.5),-1.,1.);
+    lens.x-=off*2.575;
+    float size=1.+row*.36;
+    vec2 v=max(abs(lens)-vec2(.38,.015),vec2(0.))/(vec2(.115,.175)*size);
+    int id=222+int(off)-int(row)*3;
+    float power=lut(id,2).z;
+    bounce+=vec3(.63,.824,1.)*power*lobe*(.145*exp(-dot(v,v)*.38)+.071*exp(-dot(v,v)*.035))/(1.+row*.35);
+    for(int i=127;i<=131;i++){
+     vec4 bulb=lut(int(lut(i,2).x),0);
+     vec3 d=normalize(bulb.xyz-P)-R;
+     float e=dot(d,d);
+     bounce+=lampColor*bulb.w*(.12*exp(-e*24.)+.33*exp(-e*167.));
+    }
+    float pitch=abs(fract((hit.y-.18)*7.5)-.5);
+    glass+=lampColor*.013*sceneLight.z*lobe*smoothstep(.0,.4,pitch)*R.y;
+   }
+   float rail=1.-smoothstep(.0,.04,abs(R.y+.035));
+   float chairX=abs(fract((P.x+R.x*3.)*1.59)-.5);
+   glass+=vec3(.024,.012,.007)*(1.-smoothstep(.2,.45,chairX))*rail*sceneLight.z;
+   glass+=vec3(.105,.119,.136)*day*smoothstep(.15,.91,R.x)*(1.-smoothstep(.22,.65,abs(R.y)));
+   float dust=hash(floor(P.xy*997.))-.5;
+   glass+=(.024*dust+.016*sin(P.x*28.+P.y*3.)*cos(P.y*12.))*(.15+tilt+length(bounce)*.42);
+   glass=(glass+bounce)*(1.-.18*edge)+.158*handheld(V,N,z);
+   if(m==26)glass=base.rgb+.081*glass;
+   result=vec4(glass,1.);return;
+ }
   if(m>=5&&m<26){
    c=campus(P,N,V,base.rgb,m,z,ao);
    if(m==16&&P.x>=0. && P.x<8.8 && P.z<49.48)c=mix(c,texture(paving,P.xz/vec2(9.,50.)).rgb,.77);
@@ -1479,6 +1637,7 @@ void main(){
    c=mix(lensOff,lensOn,sqrt(min(1.,b)));
   }
   if(m==26)c=base.rgb;
+  if(m<26&&P.x>2.819&&P.x<4.802&&P.z>40.778&&P.z<40.857&&P.y>1.036&&P.y<2.232&&actor!=47.)c=mix(c,min(c,vec3(.18,.184,.192)),.89);
  }else c*=skyTint()+vec3(.96,.935,.87)*handheld(V,N,z);
 
  if(sel>.5&&abs(picked-sel)<.2)c+=vec3(.016,.011,.003);
@@ -1526,11 +1685,11 @@ function engine(cv,invalidate){
   }
   g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const l={id:p};g.useProgram(p);
-  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor middleCircuit windowCircuit analysis fast daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
+  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor displayOn middleCircuit windowCircuit analysis fast daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
   for(let [k,i] of Object.entries(bindings))g.uniform1i(g.getUniformLocation(p,k),i);
   return l
  }
- const geom=program(geoV,geoF,{art:0,wood:1,slips:2,focusArt:10,signs:13,displayArt:14}),shade=program(quad,lighting,{baseTex:3,normTex:4,zTex:5,light:6,shadow:7,paving:11,skyLight:12,campusPrint:13,photometry:15}),aa=program(quad,finish,{col:8});
+ const geom=program(geoV,geoF,{art:0,wood:1,slips:2,focusArt:10,signs:13,displayArt:14,fascia:9}),shade=program(quad,lighting,{baseTex:3,normTex:4,zTex:5,light:6,shadow:7,paving:11,skyLight:12,campusPrint:13,photometry:15}),aa=program(quad,finish,{col:8});
  const an=g.getExtension('EXT_texture_filter_anisotropic');
  const gpu={},objects=[];
  function bind(i,mode=T,mag=g.NEAREST,min=mag){
@@ -1569,7 +1728,46 @@ function engine(cv,invalidate){
  bind(14,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
  g.texImage2D(T,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
  let shownKey='',requested='',displayRatio=0;
+ // HIKVISION rail. A single optional mesh and print sheet fetched only around the lecture area.
+ bind(9,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
+ g.texImage2D(T,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+ let rail=null,loadingRail=false;
+ async function makeRail(){
+  if(loadingRail||rail)return;
+  loadingRail=true;
+  try{
+   const raw=await get('console9'),header=new DataView(raw.buffer,raw.byteOffset,8),len=header.getUint32(0,true);
+   if(len%168||len+header.getUint32(4,true)+8!==raw.byteLength)throw Error('面板数据不完整');
+   const blob=new Blob([raw.subarray(len+8)],{type:'image/webp'});
+   const bmp=await createImageBitmap(blob,g.getParameter(g.MAX_TEXTURE_SIZE)<8192?{resizeWidth:4096,resizeHeight:149,resizeQuality:'high'}:{});
+   bind(9,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,bmp);g.generateMipmap(T);bmp.close();
+   if(an)g.texParameterf(T,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+   const vao=g.createVertexArray();g.bindVertexArray(vao);
+   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,raw.subarray(8,8+len),g.STATIC_DRAW);
+   for(let [j,n,off]of [[0,3,0],[1,3,3],[2,1,6],[3,3,7],[4,1,10],[5,2,11],[6,1,13]]){
+    g.enableVertexAttribArray(j);g.vertexAttribPointer(j,n,g.FLOAT,false,56,off*4)
+   }
+   g.bindVertexArray(null);rail={vao,n:len/56};cv.dataset.panel='ready';invalidate()
+  }catch(err){flow.issue('console9',err,makeRail)}finally{loadingRail=false}
+ }
+ let movie=null,stamp=-1,filmFrame=false,videoW=0,videoH=0;
+ function film(v){
+  if(movie===v)return;
+  movie=v;stamp=-1;filmFrame=false;videoW=videoH=0;shownKey='';requested='';invalidate()
+ }
+ function uploadFilm(){
+  if(!movie||movie.readyState<2||!movie.videoWidth)return;
+  const t=movie.currentTime;
+  if(t===stamp&&filmFrame)return;
+  const w=movie.videoWidth,h=movie.videoHeight;
+  bind(14,T,g.LINEAR,g.LINEAR);
+  if(videoW!==w||videoH!==h){
+   g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,movie);videoW=w;videoH=h
+  }else g.texSubImage2D(T,0,0,0,g.RGBA,g.UNSIGNED_BYTE,movie);
+  stamp=t;displayRatio=w/h;filmFrame=true;cv.dataset.screen='movie-'+h
+ }
  async function display(key){
+  if(movie)film(null);
   requested=key;
   if(!key||shownKey===key)return;
   try{
@@ -1590,6 +1788,7 @@ function engine(cv,invalidate){
   const avg=sum/room.response.length;
   const warm=Math.max(0,Math.min(1,(5350-kelvin)/2650)),cool=Math.max(0,(kelvin-5200)/1300);
   g.uniform4f(shade.sceneLight,room.beam,day/100,avg,power*room.values[3]*.0001);
+  g.uniform1f(shade.displayOn,room.state.tv?1:0);
   g.uniform1f(shade.windowCircuit,power*room.values[4]*.0001);
   g.uniform1f(shade.middleCircuit,power*room.values[5]*.0001);
   g.uniform3f(shade.lampColor,1.064-.246*cool+.10*warm,1-.082*warm,.983-.42*warm+.12*cool);
@@ -1643,7 +1842,7 @@ function engine(cv,invalidate){
   }
   const d=Math.hypot(...camera.eye.map((v,i)=>it.pos[i]-v));
   const span=height*Math.max(it.w,it.h)/Math.max(.01,2*d*camera.tan);
-  const target=span>865&&d<4.9&&flow.canRefine(it.k)&&!navigator.connection?.saveData;
+  const target=span>(MUSEUM.plates?.[it.k]?.[1]?540:865)&&d<4.9&&flow.canRefine(it.k)&&!navigator.connection?.saveData;
   if(wanted!==index){
    wanted=index;retryAt=0;clearTimeout(refineTimer);refineTimer=0;refineAt=performance.now()+355;
   }
@@ -2145,12 +2344,18 @@ function engine(cv,invalidate){
   }
   g.bindFramebuffer(F,def);
   g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);
+  g.activeTexture(g.TEXTURE9);g.bindTexture(T,gpu[9]);
+  if(movie&&eye[2]<41&&eye[2]>17)uploadFilm();
   uniforms(geom,eye,fw,rt,up,tx,ty);
   g.uniform4fv(geom['rig[0]'],room.angles);
-  g.uniform1f(geom.displayRatio,room.state.tv&&shownKey===room.state.slide?displayRatio:0);
+  g.uniform1f(geom.displayRatio,room.state.tv&&(movie?filmFrame:shownKey===room.state.slide)?displayRatio:0);
   g.uniform1f(geom.fullArt,fullId||-9);
   g.uniform4fv(geom.crop,fullId?FLOOR.high[FLOOR.items[fullId-1].k].slice(1):[0,0,1,1]);
   g.uniform3f(geom.origin,0,0,0);g.uniform3f(geom.span,1,1,1);
+  if(eye[2]<41.02&&eye[2]>22&&eye[0]<9.7){
+   if(!rail&&!loadingRail&&!flow.failed('console9'))makeRail();
+   if(rail){g.bindVertexArray(rail.vao);g.drawArrays(g.TRIANGLES,0,rail.n);count+=rail.n}
+  }
   for(const o of objects){
    if(o.id.startsWith("mini")&&travel.has(o.id.slice(4))&&!(fast&&o.id.startsWith('minik')))continue;
    if(fast&&o.id.startsWith('k')&&travel.has('mini'+o.id))continue;
@@ -2332,7 +2537,7 @@ function engine(cv,invalidate){
   requestAnimationFrame(poll);return true
  }
 
- return {draw,at,start,display,preload,priority,todo,soft,low,gl:g,travel,scenery,work,centers,cartography,proof}
+ return {draw,at,start,display,film,preload,priority,todo,soft,low,gl:g,travel,scenery,work,centers,cartography,proof}
 }
 window.makeWalk=engine;
 })();
@@ -2453,10 +2658,12 @@ function updateOptics(){
 }
 function lookThrough(i){
  if(i===3&&!customView)return;
+ if(rolling)stopFilm();
+ const hadLock=document.pointerLockElement===cv;
  if(mode)resume();if(!desk.hidden)showDesk(false);if(scope)scopeToggle();
  if(document.pointerLockElement)document.exitPointerLock();
  stop();setTarget(null);
- if(watching<0)visitor={eye:camera.eye.slice(),h:viewHeight,yaw:camera.yaw,pitch:camera.pitch,zoom,tan:camera.tan,zone};
+ if(watching<0)visitor={eye:camera.eye.slice(),h:viewHeight,yaw:camera.yaw,pitch:camera.pitch,zoom,tan:camera.tan,zone,hadLock};
  watching=i;
  const ref=i===3?{eye:customView.slice(0,3),yaw:customView[3],pitch:customView[4]}:feeds[i];
  camera.eye=[...ref.eye];camera.yaw=ref.yaw;camera.pitch=ref.pitch;zoom=1;
@@ -2464,13 +2671,14 @@ function lookThrough(i){
  lift=vertical=queued=landed=0;dirty=force=true;lastMove=-1e4;zone=-1;
  document.body.classList.remove('quiet');document.body.classList.add('watching');updateOptics()
 }
-function leaveFeed(){
+function leaveFeed(restore=false){
  if(scope){scopeToggle();return}
  if(!visitor)return;
  stop();watching=-1;document.body.classList.remove('watching');
  const v=visitor;visitor=null;camera.eye=v.eye;camera.yaw=v.yaw;camera.pitch=v.pitch;camera.tan=v.tan;zoom=v.zoom;viewHeight=v.h;
  camBase=altitude(camera.eye[0],camera.eye[2])+viewHeight;camera.eye[1]=camBase;
- setTarget(null);zone=-1;dirty=force=true;updateOptics()
+ setTarget(null);zone=-1;dirty=force=true;updateOptics();
+ cv.focus({preventScroll:true});if(restore&&v.hadLock)lockMouse()
 }
 function feedTarget(){
  if(watching>=0)return -1;
@@ -2599,7 +2807,7 @@ function paintDesk(preserve=false){
    device(2,'<div class="segments">'+['左扇','右扇'].map((name,i)=>act('cab.'+i,name+(S.cab[i]?'已开':'已关'),S.cab[i])).join('')+act('cab.2',S.cab.every(Boolean)?'全部关':'全部开')+'</div>')+
    device(3,row(select('fan','选择空调',options(S.ac.map((_,i)=>i),fanIdx,i=>'空调 '+two(i+1))),act('allfans','同步六台'))+'<div class="segments">'+['收起','定向','扫风'].map((v,i)=>act('fan.'+i,v,S.ac[fanIdx]===i)).join('')+'</div>')+
    device(4,row(flip('tv',S.tv,'展厅屏幕开关'),select('slide','屏幕画作',options(shows.map(a=>a.id),S.slide,i=>art(i).title)))+'<div class="segments">'+act('slide.-1','上一幅')+act('autoplay',slideAuto?'停止轮播':'轮播',slideAuto)+act('slide.1','下一幅')+'</div>')+
-   '<p>交互根据场景中可见的机构模拟。图录里的画作也能投到展厅屏幕上。</p>';
+   '<div class="segments">'+act('movie',rolling?(reel.paused?'继续影片':'暂停影片'):'放映《黄苗子简介》')+act('unit','面板特写')+'</div><p>一体机按键为模拟功能。可播放带字幕影片，也可从图录投放画作。仅播放时读取影片。</p>';
  }else if(tab==='cache'){
   section=split('场景缓存','<small>AES-GCM 256</small>')+'<div class="telemetry" id="localData"></div><p>已访问的模型、画作和光照会分块加密，保存在这个浏览器中。再次进入时，只读取缺少或更新过的资源。加载进度也包含从本机读取的部分。</p><hr>'+
   '<div class="segments">'+act('cache.keep',sceneCache.stats().sticky?'已持久保存':'申请持久保存',sceneCache.stats().sticky)+act('cache.clear',confirmClear?'确认清除':'清除缓存')+(confirmClear?act('cache.cancel','取消'):'')+'</div>'+
@@ -2642,7 +2850,7 @@ function telemetry(){
  const t=$('#telemetry'),q=$('#doorReadout');
  if(q){
   const n=Math.round(100*(1-room.angles[7]/1.5095));
-  q.textContent=(S.mode==='auto'?'靠近时自动打开':S.mode==='shut'&&n>0?'门槛处防夹保护':'手动控制')+'  ·  开度 '+n+'%';
+  q.textContent=(S.mode==='auto'?'靠近时自动打开':S.mode==='shut'&&n>0?'出馆感应与防夹保护':'手动控制')+'  ·  开度 '+n+'%';
  }
  if(t){
   const section=$('#sectors'),html=coverage();
@@ -2660,7 +2868,139 @@ desk.oninput=e=>{
  const sw=desk.querySelector('button[data-ui="'+el.dataset.range+'"]');sw?.setAttribute('aria-pressed',String(value>0));
  rangePaint(el);dirty=true
 };
+// On-demand lecture room projection. Keep large MP4s out of the precache and let the
+// native decoder request byte ranges. Only transfer decoded frames while the screen can be seen.
+const reel=$('#reel'),cinema=$('#cinema'),reelInfo=$('#reelInfo'),teaser=$('#cinemaHint');
+let rolling=false,reelLevel=720,filmTime=0,seekResume=null,filmNote='',reelMark=-1,reelWait=false;
+const mmss=v=>two(Math.floor(v/60))+':'+two(Math.floor(v%60));
+reel.volume=.6;
+function syncFilm(){
+ const on=rolling&&!mode&&watching<0&&!scope&&desk.hidden;
+ cinema.hidden=!on;
+ const onScreen=live?.kind==='device'&&(live.index===47||live.index===246);
+ teaser.hidden=rolling||!onScreen||!!mode||!desk.hidden||watching>=0||scope;
+ $('#target').classList.toggle('feedAim',live?.index>=500);
+ document.body.classList.toggle('projecting',on);
+ $('#target').classList.toggle('screenAim',onScreen);
+}
+function meters(){
+ const t=reel.currentTime||0,n=reel.duration||249.8;
+ const playing=!reel.paused&&!reel.ended;
+ if(!rolling)return;
+ $('#playReel use').setAttribute('href',playing?'#pause9':'#play9');
+ $('#playReel').setAttribute('aria-label',playing?'暂停影片':'继续播放');
+ $('#mute9 use').setAttribute('href',!reel.volume||reel.muted?'#mute9icon':'#loud9');
+ $('#gain9').value=Math.round(reel.volume*100);
+ $('#def9').textContent=reelLevel+'p';
+ let buffered=t;
+ for(let j=0;j<reel.buffered.length;j++){
+  if(reel.buffered.start(j)<=t+.35&&reel.buffered.end(j)>=t)buffered=reel.buffered.end(j)
+ }
+ const seek=$('#seek9');seek.max=n;seek.value=t;
+ seek.style.setProperty('--done',100*t/n+'%');seek.style.setProperty('--buffer',100*buffered/n+'%');
+ $('#elapsed9').textContent=mmss(t);$('#duration9').textContent=mmss(Math.round(n));
+ reelInfo.textContent=filmNote||(reel.ended?'放映结束 · 可重播':reelWait?'正在缓冲…':reel.paused?'已暂停 · K 继续':'放映中 · 带字幕');
+ cinema.classList.toggle('waiting',reelWait);
+}
+function videoTick(){
+ if(rolling&&reel.readyState>=2&&reelMark!==reel.currentTime){
+  reelMark=reel.currentTime;dirty=true
+ }
+}
+function playFilm(){
+ const p=reel.play();
+ p?.catch(e=>{if(rolling&&e.name!=='AbortError'){
+  reelWait=false;filmNote=e.name==='NotAllowedError'?'请点击播放':'播放受阻 · 点播放重试';meters()
+ }})
+}
+function loadFilm(t=0,play=true){
+ filmNote='';reelWait=true;reelMark=-1;seekResume=t;
+ reel.hidden=false;reel.preload='auto';reel.src=assetURL('video'+reelLevel);
+ if(play)playFilm();else reel.load();meters()
+}
+reel.onloadedmetadata=()=>{
+ if(rolling&&seekResume!=null){if(seekResume>.01)reel.currentTime=Math.min(seekResume,reel.duration-.05);seekResume=null}
+ meters()
+};
+reel.onwaiting=reel.onseeking=()=>{reelWait=true;meters()};
+reel.oncanplay=reel.onplaying=reel.onseeked=()=>{reelWait=false;filmNote='';meters();videoTick()};
+reel.onended=reel.ontimeupdate=reel.onvolumechange=reel.onpause=reel.onplay=reel.onprogress=meters;
+reel.onerror=()=>{
+ if(!rolling||!reel.hasAttribute('src'))return;
+ reelWait=false;filmNote='未载入 · 点播放重试或换清晰度';meters()
+};
+function stopFilm(power=true){
+ if(!rolling)return;
+ filmTime=reel.ended?0:reel.currentTime;rolling=false;reel.pause();reel.removeAttribute('src');reel.load();reel.hidden=true;
+ motor.film(null);if(power)S.tv=false;syncFilm();force=dirty=true
+}
+function screenView(){
+ const aspect=innerWidth/innerHeight,portrait=aspect<1;
+ const z=aspect<1.16?37.816:39.31;
+ const dist=40.793-z;
+ relocate(3.81,z,1.635,pi,.021);
+ // Narrow screens need the complete subtitle area. Fit the actual panel inside the horizontal angle.
+ zoom=Math.min(1,(portrait?.82:.615)*aspect*dist/1.09);
+ camera.tan=(portrait?.82:.615)/zoom;
+}
+function playIntro(visit=false){
+ if(!ready)return;
+ if(!desk.hidden)showDesk(false);
+ if(!rolling&&(visit||innerWidth<innerHeight||camera.eye[2]>40.82||camera.eye[2]<33||Math.abs(camera.eye[0]-3.81)>2.6||Math.cos(camera.yaw)>-.56)){
+  screenView()
+ }
+ if(rolling){
+  if(reel.error)loadFilm(reel.currentTime||filmTime);
+  else if(reel.paused){if(reel.ended)reel.currentTime=0;playFilm()}
+  else reel.pause();
+  return
+ }
+ if(scope)scopeToggle();
+ if(document.pointerLockElement)document.exitPointerLock();
+ slideAuto=false;rolling=true;S.tv=true;
+ document.body.classList.remove('quiet');motor.film(reel);syncFilm();loadFilm(filmTime);dirty=force=true
+}
+function filmAction(a){
+ if(a==='movie'){playIntro(true);return}
+ if(a==='reel'){playIntro();return}
+ if(!rolling)return;
+ if(a==='definition'){
+  reelLevel=reelLevel===720?1080:720;
+  const t=reel.currentTime||seekResume||0;loadFilm(t,!reel.paused||!!reel.error)
+ }else if(a==='sound'){
+  if(!reel.volume){reel.volume=.5;reel.muted=false}else reel.muted=!reel.muted
+ }else if(a==='detach'){
+  if(document.pointerLockElement)document.exitPointerLock();
+  reel.controls=true;
+  try{
+   if(reel.requestFullscreen)reel.requestFullscreen().catch(()=>{reel.controls=false;toast('可按 F 放大漫游窗口')});
+   else if(reel.webkitEnterFullscreen)reel.webkitEnterFullscreen();
+   else{reel.controls=false;toast('可按 F 放大漫游窗口')}
+  }catch{reel.controls=false}
+ }else if(a==='stopFilm')stopFilm()
+ meters()
+}
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==reel)reel.controls=false;dirty=true});
+document.addEventListener('visibilitychange',()=>{if(rolling&&document.hidden)reel.pause()});
+$('#seek9').oninput=e=>{if(rolling&&reel.readyState){reel.currentTime=+e.target.value;meters()}};
+$('#gain9').oninput=e=>{reel.muted=false;reel.volume=+e.target.value/100;meters()};
+function deckKey(i){
+ if(i===247){if(rolling)stopFilm();else operate(47)}
+ if(i===248){if(rolling)broadcast(S.slide);else playIntro(true)}
+ if(i===250)playIntro(!rolling);
+ if(i===249||i===251){
+  const dir=i-250;
+  if(rolling&&reel.readyState)reel.currentTime=lim(reel.currentTime+dir*10,0,reel.duration);
+  else if(!rolling)advance(dir)
+ }
+ if(i===252||i===253){
+  reel.muted=false;reel.volume=lim(reel.volume+(i===252?-.1:.1),0,1);
+  toast('影片音量　'+Math.round(reel.volume*100)+'%')
+ }
+ dirty=force=true
+}
 function broadcast(id,auto=false){
+ if(rolling)stopFilm(false);
  slideAuto=auto;slideTimer=0;S.slide=id;S.tv=true;motor.display(id);dirty=true;
 }
 function advance(inc,auto=false){
@@ -2684,7 +3024,7 @@ function seePart(i){
  }
  if(i===2)look(5.78,2.43,.73,[6.92,.485,2.335]);
  if(i===3){const p=SYS.pivots[23+4*fanIdx];look(p[0],p[2]+1,1.72,[p[0],p[1],p[2]-.4])}
- if(i===4)look(3.81,38.49,1.57,[3.81,1.66,40.793]);
+ if(i===4)screenView();
  if(i===5){
   const [,group,x,y,z,dx,dy,dz]=lights[chosen];
   look(x+.46*dx,z+.46*dz+(group===3?.36:0),2.64,[x,y,z]);
@@ -2708,6 +3048,7 @@ function lamp(i){
  S.preset='';
 }
 function resetSetting(){
+ if(rolling)stopFilm();
  Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=true;quality=0;window.allowLeaves=false;
  motor.display('');perLamp=false;torchLevel=85;torchStatus();toast('已恢复初始灯光、设备和画质')
 }
@@ -2730,7 +3071,9 @@ desk.onclick=e=>{
  case 'cab':if(n===2)S.cab.fill(+!S.cab.every(Boolean));else S.cab[n]=1-S.cab[n];break;
  case 'fan':S.ac[fanIdx]=n;break;
  case 'allfans':S.ac.fill(S.ac[fanIdx]);toast('六台空调已同步');break;
- case 'tv':if(!S.tv)broadcast(S.slide);else{S.tv=false;slideAuto=false;motor.display('')}break;
+ case 'unit':showDesk(false);relocate(3.81,40.445,1.102,pi,-.06);return;
+ case 'movie':playIntro(true);return;
+ case 'tv':if(rolling)stopFilm();else if(!S.tv)broadcast(S.slide);else{S.tv=false;slideAuto=false;motor.display('')}break;
  case 'slide':advance(n);break;
  case 'autoplay':if(slideAuto)slideAuto=false;else broadcast(S.slide,true);break;
  case 'draw':S.drawing=n;break;
@@ -2743,18 +3086,22 @@ desk.onclick=e=>{
 };
 window.addEventListener('slide-error',()=>{toast('屏幕画面暂未载入，请稍后重试');slideAuto=false;if(!desk.hidden)paintDesk(true)});
 function deviceName(i){
- if(i<=2)return (room.angles[7]>.73?'打开':'关闭')+'感应门';
+ if(i<=2)return S.mode==='open'?'恢复自动感应':room.angles[7]>.73?'打开感应门':Math.abs(camera.eye[0]-3.7372)>1.31?'从中间通行 · 保持开启':'保持感应门开启';
  if(i<=20)return (S.sash[i-3]?'关窗':'开窗')+' · '+win[i-3];
  if(i<=22)return (S.cab[i-21]?'关':'开')+(i===21?'左':'右')+'柜门';
- if(i===47)return S.tv?'关闭展厅屏幕':'点亮展厅屏幕';
+ if(i>=247&&i<=253)return [S.tv?'关闭一体机':'开启一体机',rolling?'切回书画':'切换到影片',rolling?'后退 10 秒':'上一幅',rolling&&!reel.paused?'暂停放映':'播放影片',rolling?'前进 10 秒':'下一幅','减小音量','增大音量'][i-247];
+ if(i===47||i===246)return rolling?reel.paused?'继续放映':'暂停放映':S.tv?'关闭展厅屏幕':'点亮展厅屏幕';
  if(i>=48&&i<=50)return '切换'+circuits[i-48];
  if(i<60)return '调节空调风叶 · '+two(1+fanNo(i));
  const j=i-60,l=lights[j];return (S.watts[j]&&S.env[l[1]+3]&&S.env[0]?'关灯':'开灯')+' · '+l[0]
 }
 function fanNo(i){return i>=51?i-51:Math.floor((i-23)/4)}
 function operate(i){
+ if(i>=247&&i<=253){deckKey(i);return}
+ if(i===246)i=47;
+ if(i===47&&rolling){playIntro();return}
  if(i>=500&&i<=502){lookThrough(i-500);return}
- if(i<=2){changeDoor(room.angles[7]>.73?'open':'shut');if(S.mode==='open')toast('感应门常开 · 可在设备面板恢复感应')}
+ if(i<=2){changeDoor(S.mode==='open'?'auto':'open');toast(S.mode==='open'?'感应门常开 · 请走中间通道':'已恢复自动感应')}
  else if(i<=20){sashIdx=i-3;S.sash[sashIdx]=S.sash[sashIdx]?0:68}
  else if(i<=22)S.cab[i-21]=1-S.cab[i-21];
  else if(i===47){if(!S.tv)broadcast(S.slide);else{S.tv=false;slideAuto=false;motor.display('')}}
@@ -2844,6 +3191,13 @@ function relocate(x,z,h,y,p){
  if(watching>=0||scope)leaveFeed();
  stop();[x,z]=free(x,z);
  viewHeight=h;camBase=h+altitude(x,z);lift=vertical=queued=landed=0;camera.eye=[x,camBase,z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume()
+}
+let leaving=false;
+function exitWalk(){
+ if(!ready)return;
+ if(!desk.hidden)showDesk(false);
+ relocate(3.7372,42.62,1.54,pi,-.024);
+ leaving=true;toast('正从感应门出馆 · 转身或移动可接管')
 }
 function jump(k){
  if(k==='entry')return relocate(3.57,49.36,1.53,.043,.036);
@@ -2977,6 +3331,7 @@ function setTarget(t){
  $('#target span').textContent=t?.kind==='device'?t.name:t?'细看  '+title(t):''
 }
 function withinReach(actor){
+ if(actor>=246&&actor<=253)return Math.hypot(camera.eye[0]-3.81,camera.eye[1]-1.077,camera.eye[2]-40.79)<(actor===246?4.5:2.5);
  if(actor>=1&&actor<=SYS.lights.length+59&&actor!==57&&actor!==58&&actor!==59){
   const d=actor>=60?lights[actor-60].slice(2,5):actor<=2?[3.737,1.53,44.7534]:
     actor===47?[3.81,1.63,40.793]:actor>=51?SYS.pivots[23+4*(actor-51)]:SYS.pivots[actor];
@@ -2990,6 +3345,14 @@ function detect(id,actor){
  if(watching>=0)return setTarget(null);
  const fi=feedTarget();
  if(fi>=0)return setTarget({kind:'device',index:500+fi,name:'监控视角 · '+feeds[fi].name});
+ // Clear glazing can have no ID. Intersect only the opening from the vestibule or portico.
+ if(!actor&&!id){
+  const [x,h,z]=camera.eye,dist=(z-44.7534)/Math.cos(camera.yaw);
+  if(z>41.17&&z<49.55&&dist>0&&dist<4.85&&Math.abs(x+Math.sin(camera.yaw)*dist-3.7372)<1.53){
+   const height=h+Math.tan(camera.pitch)*dist;
+   if(height>.03&&height<2.67)actor=1
+  }
+ }
  if(withinReach(actor))return setTarget({kind:'device',index:actor,name:deviceName(actor)});
  const [x,h,z]=camera.eye;
  let o=items[id-1];
@@ -3007,11 +3370,13 @@ function detect(id,actor){
  setTarget(o||null)
 }
 function stop(){
+ leaving=false;
  previousTap=joystickUp=-1e4;padBoost=false;boost='';
  aboutWalk(0,false);keys.clear();stick=[0,0];drag=null;speedX=speedZ=0;focus=false;$('#touchMove span').style.transform='';
 }
 function crouch(){viewHeight=viewHeight<1.08?1.58:.69;dirty=true;$('#touchBtns button').textContent=viewHeight<1.08?'起':'蹲'}
 function rotate(dx,dy,f=.0025){
+ if(dx||dy)leaving=false;
  camera.yaw+=dx*f/Math.pow(zoom,.75);camera.pitch=lim(camera.pitch-dy*f/Math.pow(zoom,.75),-1.542,1.542);dirty=true;lastMove=performance.now()
 }
 // Camera base follows the floor. Ballistic displacement is integrated separately.
@@ -3060,7 +3425,11 @@ function rejoin(){
 addEventListener('pagehide',remember);
 function frame(now){
  requestAnimationFrame(frame);
- if(!ready||mode||document.hidden){lastTime=now;return}
+ if(!ready||mode||document.hidden||document.fullscreenElement===reel){lastTime=now;return}
+ if(rolling){
+  if(camera.eye[2]>41.15||camera.eye[2]<27||camera.eye[0]>9){stopFilm();toast('已离开放映区，影片已停止')}
+  else videoTick()
+ }
  const rawMS=now-lastTime;
  if(wasMoving)cadence(rawMS);
  let dt=lim(rawMS/1000,.001,soft?.118:.06);lastTime=now;
@@ -3078,9 +3447,10 @@ function frame(now){
  }
  if(k('KeyQ')||k('KeyZ'))viewHeight=lim(viewHeight+(k('KeyQ')-k('KeyZ'))*dt*1.45,.24,3.01);
  let [x,h,z]=camera.eye,run=k('ShiftLeft')||k('ShiftRight')||!!boost||padBoost&&stick[1]<-.26,gain=(focus||scope?.49:viewHeight<1?.92:run?1.84*rush:1.84)*pace;
+ if(leaving&&(forward||side||z>=49.12||lift>0||focus))leaving=false;
  const v=gain/Math.max(1,Math.hypot(forward,side)),a=1-Math.exp(-dt*15);
  let c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
- speedX+=((c*side+s*forward)*v-speedX)*a;speedZ+=((s*side-c*forward)*v-speedZ)*a;
+ speedX+=((c*side+s*forward)*v-speedX)*a;speedZ+=((leaving?2.18:(s*side-c*forward)*v)-speedZ)*a;
  let speed=Math.hypot(speedX,speedZ);
  if(speed<.015){speed=0;speedX=speedZ=0}
  if(!speed||now-lastHUD>=48)aboutWalk(speed,run);
@@ -3113,6 +3483,7 @@ function render(pick,active){
  const q=motor.draw(camera,Math.max(1,Math.round(w*sc)),Math.max(1,Math.round(h*sc)),pick,!active,
   Math.max(1,Math.round(w*full)),Math.max(1,Math.round(h*full)),active?(speedMode===2?2:1):0);localId=q.near;
  if(q.fresh)detect(q.id,q.actor);
+ syncFilm();
  if(live?.kind==='art'){
   const info=$('#artSignal'),full=cv.dataset.high===live.k&&cv.dataset.level==='original';
   const label=full?cv.dataset.paper:'预览';
@@ -3124,13 +3495,26 @@ function render(pick,active){
  if(!desk.hidden&&(!active||time-controlsRead>250)){telemetry();controlsRead=time}
  dirty=false;force=false;cv.dataset.view=localId;
 }
-function inspect(){if(!ready||mode||watching>=0)return;render(true,false);if(live?.kind==='device')operate(live.index);else if(live)reader(live);else toast('请对准展品、门窗、灯具或屏幕后按 E')}
-function lockMouse(){
- if(!cv.requestPointerLock||touchable)return;
- try{const r=cv.requestPointerLock();r?.catch(()=>toast('拖动鼠标即可环视'))}catch{}
+function inspect(mouse=false){if(!ready||mode||watching>=0)return;render(true,false);
+ if(mouse&&live?.index>=500){toast('按 E 进入监控视角');return}
+ if(live?.kind==='device')operate(live.index);else if(live)reader(live);else toast('请对准展品、门窗、灯具或屏幕后按 E')}
+let lockedAt=-1e4,pendingLock=false;
+function lockFailed(){
+ if(!pendingLock)return;pendingLock=false;
+ if(!mode&&watching<0&&desk.hidden)toast('鼠标未锁定，稍后单击画面重试，或拖动环视')
 }
+function lockMouse(){
+ if(mode||watching>=0||!desk.hidden||document.hidden||document.pointerLockElement||pendingLock)return;
+ cv.focus({preventScroll:true});
+ if(!cv.requestPointerLock)return toast('请按住鼠标拖动环视');
+ pendingLock=true;
+ try{const r=cv.requestPointerLock();r?.catch(lockFailed)}catch{lockFailed()}
+}
+document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('pointerlockchange',()=>{
- lock=document.pointerLockElement===cv;stop();
+ pendingLock=false;lock=document.pointerLockElement===cv;stop();
+ if(lock&&(mode||watching>=0||!desk.hidden)){document.exitPointerLock();return}
+ if(lock)lockedAt=performance.now();
  if(!mode&&lock){$('#guide').innerHTML='<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走</span><i></i><span><kbd>Shift</kbd> 加速</span><i></i><span><kbd>E</kbd> 细看</span><i></i><span><kbd>Esc</kbd> 释放鼠标</span>'}
  else $('#guide').innerHTML=guide
 });
@@ -3140,13 +3524,17 @@ cv.onpointerdown=e=>{
  if(mode||!ready)return;cv.focus({preventScroll:true});
  if(e.button===2){focus=true;dirty=true;return}
  if(e.button!==0)return;
- if(lock){if(live)inspect();return}
+ if(document.pointerLockElement===cv){
+  // The grabbing gesture must never activate an object. Cameras require E or the HUD button.
+  if(live&&performance.now()-lockedAt>280&&desk.hidden)inspect(true);
+  return
+ }
  cv.setPointerCapture(e.pointerId);
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0}
 };
 cv.onpointermove=e=>{
  if(mode||!ready)return;
- if(lock){rotate(e.movementX,e.movementY);return}
+ if(document.pointerLockElement===cv){rotate(e.movementX,e.movementY);return}
  if(!drag||drag.id!==e.pointerId)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  drag.dist+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;
@@ -3157,10 +3545,9 @@ cv.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId||mode)return;
  const tap=drag.dist<5;drag=null;
  if(tap&&watching<0&&!scope){
-  if(live?.index>=500)return inspect();
+  if(e.pointerType==='mouse'&&desk.hidden){lockMouse();return}
   const part=motor.at(e.clientX/innerWidth,e.clientY/innerHeight);
   if(withinReach(part))return operate(part);
-  if(e.pointerType==='mouse'&&desk.hidden)lockMouse();
   if(e.pointerType==='touch'&&live&&live.kind!=='device')inspect()
  }
 };
@@ -3179,21 +3566,22 @@ window.addEventListener('blur',stop);window.addEventListener('resize',()=>{dirty
 document.addEventListener('visibilitychange',()=>{stop();dirty=true});
 const labelNames={art:'书画与陈列',label:'作品展签',stone:'门前石刻',seat:'椅背纸签'};
 function subset(){
- return items.filter(a=>a.kind===cat&&(!query||(title(a)+' '+a.k+' '+names[area(a.pos[2])]).toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>cat==='seat'||cat==='stone'?a.k.localeCompare(b.k):b.pos[2]-a.pos[2])
+ return items.filter(a=>a.kind===cat&&(!query||(title(a)+' '+(a.kind==='art'?art(a.k)?.alias||'':'')+' '+a.k+' '+names[area(a.pos[2])]).toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>cat==='seat'||cat==='stone'?a.k.localeCompare(b.k):b.pos[2]-a.pos[2])
 }
 let photoTicker=null;
 function open(m,t,html){
+ if(rolling)reel.pause();
  photoTicker=null;
  if(watching>=0)leaveFeed();
  if(!desk.hidden)showDesk(false);
  stop();if(document.pointerLockElement)document.exitPointerLock();
- mode=m;panel.hidden=false;panel.dataset.mode=m;$('#panel h1').textContent=t;
+ mode=m;syncFilm();panel.hidden=false;panel.dataset.mode=m;$('#panel h1').textContent=t;
  $('#return span').textContent=m==='read'&&fromGallery?'返回图录':'返回漫游';body.innerHTML=html;body.scrollTop=0;panel.focus({preventScroll:true})
 }
 function resume(){
  photoTicker=null;
  $('#touchBtns button').textContent=viewHeight<1.08?'起':'蹲';
- mode='';panel.hidden=true;body.replaceChildren();cv.focus({preventScroll:true});fromGallery=false;force=dirty=true;ret=null;cur=null;
+ mode='';syncFilm();panel.hidden=true;body.replaceChildren();cv.focus({preventScroll:true});fromGallery=false;force=dirty=true;ret=null;cur=null;
 }
 function back(){
  if(mode==='read'&&fromGallery)gallery(true);else resume()
@@ -3421,7 +3809,8 @@ function reader(o,idx=0){
   options.push(['作品全貌',(usePlate?'original':'art')+k],['带框细看','frame'+k]);
   for(const l of SLIPS.filter(q=>q.key===k||q.key===k+'_2'))options.push([l.key===k?'作品展签':'另一张展签','label'+l.key]);
   if(!PORTABLE&&!usePlate)options.push(['原尺寸图 · '+flow.size('original'+k),'original'+k]);
-  if(k==='P6b1')note='下方题记起首可辨「紫藤一名」。现场角签印有《梅石图》，暂用画面内容作检索名。未找到可核实为同一幅的官方扫描件。';
+  if(MUSEUM.plates[k]?.[1])options.splice(1,0,['现场合成','field'+k]);
+  else if(MUSEUM.plates[k])options.splice(1,0,['期刊封面','edition'+k]);
  }else if(o.kind==='label'){
   const l=slip(k);
   note=[l.status,l.kind,l.dimensions,l.year].filter(Boolean).join('　')+'。'+(l.note||'');
@@ -3438,13 +3827,15 @@ function reader(o,idx=0){
  }
  if(idx>=options.length)idx=0;
  const [label,src]=options[idx],readyTitle=title(o);
- const plate=o.kind==='art',source=plate?(['L06','I00b','I05b','P4f2','P5b2','P6a1'].includes(k)?'现场影像与公开图版配准':k==='P6b1'?'现场多帧合成':'现场影像重建'):'';
- const byline=plate?'<div class="plateInfo"><div>'+source+'</div><div>画面底图　'+art(k).shape.join(' × ')+' px</div><div id="plateLevel" aria-live="polite">正在准备图像</div></div>':'';
+ const plate=o.kind==='art',entry=plate&&MUSEUM.plates[k],profile=src.startsWith('edition')||src===('art'+k)||src===('original'+k);
+ const srcPrinted=entry&&profile&&(entry[1]||src.startsWith('edition'));
+ const source=plate?(srcPrinted?entry[0]:src.startsWith('label')?'现场展签':'现场影像重建'):'';
+ const byline=plate?'<div class="plateInfo"><div>'+source+'</div>'+(srcPrinted?'<div>图版像素　'+entry[2].map(a=>a.join(' × ')).join('　/　')+'</div>':'')+'<div id="plateLevel" aria-live="polite">正在准备图像</div></div>':'';
  open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><div id="paperWaiting"><i></i><b>'+esc(readyTitle)+'</b><span>正在准备图像</span></div><small id="photoStat"><span></span><button hidden></button><i></i></small><img id="photo" hidden alt="">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('native','1∶1')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div>'+byline+'<p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+(o.kind==='art'&&shows.some(s=>s.id===k)?button('cast','投到展厅屏幕'):'')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
  const box=$('.viewer'),photoStat=$('#photoStat'),badge=$('#plateLevel');
  let img=$('#photo'),rank=0,scale=1,x=0,y=0,atNative=false,decoded=false;
  const touches=new Map(),drawing=/^(original|art)/.test(src),id=src.replace(/^(original|art)/,''),hi=src.startsWith('original');
- const labelFor=key=>key.startsWith('original')?'底图':key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
+ const labelFor=key=>key.startsWith('original')?(srcPrinted?'图版与装裱':'底图'):key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
  const name=labelFor(src);
  const msg=photoStat.querySelector('span'),bar=photoStat.querySelector('i'),reopen=photoStat.querySelector('button');
  function fix(){
@@ -3530,7 +3921,7 @@ function reader(o,idx=0){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['模拟监控','J'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['介绍片播放或暂停','K'],['从正门出馆','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，按 E 后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
@@ -3540,6 +3931,7 @@ async function full(){
 }
 function action(command){
  const [a,b,c]=command.split('.');
+ if(['movie','reel','definition','sound','detach','stopFilm'].includes(a)){filmAction(a);return}
  switch(a){
  case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
@@ -3549,7 +3941,7 @@ function action(command){
  }
  case 'feed':lookThrough(+b);break;
  case 'nextFeed':case 'prevFeed':{const n=customView?4:3;lookThrough((watching+n+(a==='nextFeed'?1:-1))%n);break}
- case 'leaveFeed':leaveFeed();break;
+ case 'leaveFeed':leaveFeed(true);break;
  case 'optical':zoom=lim(zoom*(+b?1.35:1/1.35),1,5);dirty=true;break;
  case 'plant':customView=[...camera.eye,camera.yaw,camera.pitch];saveTools();gearMenu();$('.portableCam button').textContent='已放置 · 更新位置';break;
  case 'lens':resume();scopeToggle();break;
@@ -3570,6 +3962,7 @@ function action(command){
  case 'gallery':gallery();break;
  case 'help':help();break;
  case 'quality':jump('garden');break;
+ case 'exit':exitWalk();break;
  case 'inspect':inspect();break;
  case 'read':reader(by(c,b));break;
  case 'cat':cat=b;gallery();break;
@@ -3592,7 +3985,8 @@ function action(command){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){b.blur();action(b.dataset.act)}});
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||!ready)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||!ready||document.fullscreenElement===reel)return;
+ if(e.target.closest?.('#cinema input')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End','Home','Space'].includes(e.code))return;
  if(e.code==='Escape'){
   if((watching>=0||scope)&&!mode&&desk.hidden){leaveFeed();e.preventDefault();return}
   if(!desk.hidden){showDesk(false);e.preventDefault()}else if(mode){e.preventDefault();resume()}else if(!lock){document.body.classList.remove('quiet');zoom=1;dirty=true}
@@ -3620,12 +4014,14 @@ window.addEventListener('keydown',e=>{
  }
  if(e.repeat)return;
  switch(k){
+ case 'KeyK':playIntro(!rolling);break;
  case 'KeyB':toggleTorch();if(!desk.hidden)paintDesk(true);break;
   case 'KeyC':crouch();break;
   case 'KeyJ':if(watching>=0)action('nextFeed');else lookThrough(1);break;
   case 'KeyX':switchMini(!picked3D);break;
   case 'KeyO':scopeToggle();break;
  case 'Home':e.preventDefault();jump('entry');break;
+ case 'End':e.preventDefault();exitWalk();break;
  case 'KeyE':inspect();break;
  case 'KeyP':action('quality');break;
  case 'KeyH':if(!desk.hidden)showDesk(false);document.body.classList.toggle('quiet');break;
@@ -3650,9 +4046,12 @@ async function init(){
   ready=true;force=true;
   const route=location.hash.slice(1).split('/');
   const details=route[0]==='read'&&route.length===3?by(route[2],route[1]):null;
-  if(!rejoin()){
+  if(['screen','film','console','exit'].includes(route[0])||!rejoin()){
    if(details)face(details);
    if(jumps.includes(route[0]))jump(route[0]);
+   if(route[0]==='screen'||route[0]==='film')screenView();
+   if(route[0]==='console')relocate(3.81,40.445,1.102,pi,-.06);
+   if(route[0]==='exit')exitWalk();
    if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
   }
   flow.finish();render(true,false);requestAnimationFrame(frame);
