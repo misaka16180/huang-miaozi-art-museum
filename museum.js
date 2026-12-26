@@ -158,7 +158,7 @@ const controls={
 const defaults=()=>({
  env:controls.gallery.slice(),preset:'gallery',watts:lights.map(()=>100),mode:'auto',
  sash:windows.map(()=>0),cab:[0,0],ac:[0,0,0,0,0,0],tv:false,slide:'P4f2',
- drawing:0,section:0
+ drawing:0,torch:0
 });
 const state=defaults(),angles=new Float32Array(pivots.flat()),values=state.env.slice();
 const response=new Float32Array(lights.length).fill(1);
@@ -186,6 +186,7 @@ function tick(dt,eye){
  const old=angles[7],now=angles[7]=Math.fround(old+Math.sign(target-old)*Math.min((open?2.1:1.45)*dt,Math.abs(target-old)));
  angles[11]=-now;
  if(old!==now)changed=true;
+ room.beam=ease(room.beam,state.torch*.01,20,.005);
  for(let i=0;i<7;i++)values[i]=ease(values[i],state.env[i],12,.07);
  for(let i=0;i<lights.length;i++){
   const goal=state.watts[i]*values[0]*values[3+lights[i][1]]*.000001;
@@ -215,7 +216,7 @@ function tick(dt,eye){
  }
  return changed
 }
-window.room={state,angles,defaults,controls,values,lut,version:0,tick,response};
+window.room={state,beam:0,angles,defaults,controls,values,lut,version:0,tick,response};
 })();
 ;
 /* Museum walk • WebGL 2 deferred renderer. metre coordinates match the native study. */
@@ -391,6 +392,14 @@ uniform highp sampler2D photometry;
 uniform vec4 sceneLight;
 uniform vec3 lampColor;uniform float middleCircuit,windowCircuit;
 uniform int analysis;
+// A visitor light is attached to the camera and only illuminates the first visible surface.
+float handheld(vec3 v,vec3 n,float z){
+ if(sceneLight.x<.001||z>9.)return 0.;
+ float axis=dot(-v,fw);
+ float spot=.38*smoothstep(.87,.981,axis)+.62*smoothstep(.941,.9995,axis);
+ float falloff=(1.-smoothstep(5.,9.,z))/(1.+.097*z*z);
+ return sceneLight.x*spot*falloff*(.42+.58*max(.0,dot(n,v)));
+}
 vec3 skyTint(){return mix(vec3(.112,.153,.242),vec3(1.),sceneLight.y);}
 vec4 lut(int r,int c){return texelFetch(photometry,ivec2(c,r),0);}
 float emitLight(vec3 p,vec3 n){
@@ -536,7 +545,7 @@ void main(){
   if(m>=5&&m<26){
    c=campus(P,N,V,base.rgb,m,z,ao);
    if(m==16&&P.x>=0. && P.x<8.8 && P.z<49.48)c=mix(c,texture(paving,P.xz/vec2(9.,50.)).rgb,.77);
-   result=vec4(c*skyTint(),1.);return;
+   result=vec4(c*(skyTint()+vec3(.94,.91,.825)*handheld(V,N,z)),1.);return;
  }
  if(tile){
   vec3 ground=texture(paving,P.xz/vec2(9.,50.)).rgb;
@@ -608,7 +617,11 @@ void main(){
   float windowLight=smoothstep(.3,8.75,P.x);
   float energy=emitLight(P,N);
   vec3 ambient=vec3(.091,.119,.191)+vec3(.51,.485,.43)*day+day*windowLight*vec3(.092,.116,.154);
-  vec3 lightMix=ambient+lampColor*(sceneLight.z*.211+energy*(paint?.77:1.));
+  // Low daylight increases diffuse bounce and eye adaptation, keeping paper legible at night.
+  float night=1.-smoothstep(.02,.83,day);
+  float bounce=sceneLight.z*(.211+night*((paint||m==3)?.53:.235));
+  vec3 lightMix=ambient+lampColor*(bounce+energy*(paint?.77:1.));
+  lightMix+=vec3(.96,.935,.87)*handheld(V,N,z);
   // Roll off the highlights instead of whitening paper or ink.
   c*=lightMix;
   c=min(c,vec3(.856))+vec3(.144)*(1.-exp(-max(c-.856,vec3(0.))*6.944));
@@ -630,7 +643,7 @@ void main(){
    c=mix(lensOff,lensOn,sqrt(min(1.,b)));
   }
   if(m==26)c=base.rgb;
- }else c*=skyTint();
+ }else c*=skyTint()+vec3(.96,.935,.87)*handheld(V,N,z);
 
  if(sel>.5&&abs(picked-sel)<.2)c+=vec3(.016,.011,.003);
  c=mix(c,vec3(.77,.739,.69),smoothstep(8.,48.,z)*.17*sceneLight.y);
@@ -740,7 +753,7 @@ function engine(cv,invalidate){
   let sum=0;for(const v of room.response)sum+=v;
   const avg=sum/room.response.length;
   const warm=Math.max(0,Math.min(1,(5350-kelvin)/2650)),cool=Math.max(0,(kelvin-5200)/1300);
-  g.uniform4f(shade.sceneLight,power/100,day/100,avg,power*room.values[3]*.0001);
+  g.uniform4f(shade.sceneLight,room.beam,day/100,avg,power*room.values[3]*.0001);
   g.uniform1f(shade.windowCircuit,power*room.values[4]*.0001);
   g.uniform1f(shade.middleCircuit,power*room.values[5]*.0001);
   g.uniform3f(shade.lampColor,1.064-.246*cool+.10*warm,1-.082*warm,.983-.42*warm+.12*cool);
@@ -1225,6 +1238,17 @@ function showDesk(on=true){
  $('[data-act=desk]').setAttribute('aria-expanded',on);
  force=dirty=true;
 }
+let torchLevel=85;
+function toggleTorch(){
+ if(S.torch){torchLevel=S.torch;S.torch=0}else S.torch=torchLevel;
+ torchStatus();dirty=true
+}
+function torchStatus(){
+ const bar=$('#scopeBar');
+ bar.hidden=!S.torch;
+ bar.innerHTML='<button title="关闭随身灯 B" aria-label="关闭随身灯">'+icon('bulb')+'随身灯 '+S.torch+'% '+icon('x')+'</button>';
+ bar.onclick=()=>{toggleTorch();if(!desk.hidden)paintDesk(true)}
+}
 function paintDesk(preserve=false){
  const scroll=preserve?$('.well')?.scrollTop||0:0,li=lights[chosen],g=li[1];
  let section='';
@@ -1233,6 +1257,7 @@ function paintDesk(preserve=false){
   section='<div class="segments palettes">'+Object.entries(presets).map(([k,t])=>act('preset.'+k,'<i></i>'+t,k===S.preset)).join('')+'</div>'+
   split('馆内照明',flip('env.0',settings[0]>0,'馆内照明总开关'))+
   range('env.0','亮度',settings[0],0,150)+range('env.1','色温',settings[1],2700,6500,50,' K')+range('env.2','天光',settings[2],0,120)+
+  '<div class="torch">'+flip('torch',S.torch>0,'随身灯开关 B')+range('torch','随身灯 B',S.torch,0,125)+'</div>'+
   '<hr>'+split('灯具回路',act('individual',perLamp?'收起单灯':'单灯调节',perLamp))+
   '<div class="circuits">'+circuits.map((name,j)=>'<div>'+flip('env.'+(j+3),settings[3+j]>0,name+'开关')+range('env.'+(j+3),name,settings[3+j],0,150)+'</div>').join('')+'</div>';
   if(perLamp)section+='<section class="perLamp">'+row(select('lightGroup','灯具回路',options([0,1,2,3],g,i=>circuits[i]))+select('light','灯号',options(lampSets[g],chosen,i=>lights[i][0])),jumpBtn(5))+
@@ -1296,7 +1321,8 @@ function telemetry(){
 desk.oninput=e=>{
  const el=e.target;if(!el.dataset.range)return;
  const [k,n]=el.dataset.range.split('.'),value=+el.value;
- if(k==='sash')S.sash[sashIdx]=value;
+ if(k==='torch'){S.torch=value;torchStatus()}
+ else if(k==='sash')S.sash[sashIdx]=value;
  else if(k==='single')S.watts[chosen]=value;
  else{S.env[n]=value;S.preset='';desk.querySelectorAll('.palettes button').forEach(b=>b.setAttribute('aria-pressed','false'))}
  const sw=desk.querySelector('button[data-ui="'+el.dataset.range+'"]');sw?.setAttribute('aria-pressed',String(value>0));
@@ -1351,7 +1377,7 @@ function lamp(i){
 }
 function resetSetting(){
  Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=false;quality=0;window.allowLeaves=false;
- motor.display('');perLamp=false;toast('已恢复初始灯光、设备和画质')
+ motor.display('');perLamp=false;torchLevel=85;torchStatus();toast('已恢复初始灯光、设备和画质')
 }
 desk.onclick=e=>{
  const b=e.target.closest('[data-ui]');if(!b)return;
@@ -1363,6 +1389,7 @@ desk.onclick=e=>{
  case 'locate':seePart(n);return;
  case 'preset':S.env=room.controls[v].slice();S.preset=v;S.watts.fill(100);break;
  case 'env':channel(n);break;
+ case 'torch':toggleTorch();break;
  case 'individual':perLamp=!perLamp;break;
  case 'single':lamp(chosen);break;
  case 'door':changeDoor(v);break;
@@ -1813,8 +1840,8 @@ function reader(o,idx=0){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','Shift'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
- open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">靠近展品时会载入细节。查看作品后，点「原尺寸图」可加载馆内存档图。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
+ const keys=[['前后左右','W A S D'],['加速','Shift'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">靠近展品时会载入细节。查看作品后，点「原尺寸图」可加载馆内存档图。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
  try{
@@ -1873,7 +1900,8 @@ window.addEventListener('keydown',e=>{
  }
  if(e.repeat)return;
  switch(k){
- case 'KeyC':crouch();break;
+ case 'KeyB':toggleTorch();if(!desk.hidden)paintDesk(true);break;
+  case 'KeyC':crouch();break;
  case 'Home':e.preventDefault();jump('entry');break;
  case 'KeyE':inspect();break;
  case 'KeyP':action('quality');break;

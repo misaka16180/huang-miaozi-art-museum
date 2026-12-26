@@ -257,6 +257,15 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
 #target.deviceAim{top:66%}
 @media (max-width:800px){#target.deviceAim{top:61%}}
 
+#desk .torch{display:flex;align-items:center;gap:10px;margin:5px 0;border-top:1px solid var(--hair);padding-top:5px}
+#desk .torch .slider span{width:69px}
+#desk .torch .slider output{min-width:33px}
+#scopeBar{position:fixed;left:var(--pad);top:clamp(90px,12.5vh,132px);font:12px var(--ui);color:#f5e3ae}
+#scopeBar button{padding:7px 10px;border:1px solid #ffe4b152;background:#1d1b16d9;box-shadow:0 3px 16px #0002;border-radius:5px;gap:6px}
+#scopeBar svg{width:14px;height:14px}
+.quiet #scopeBar,.controls #scopeBar{display:none}
+@media(max-width:740px){#scopeBar{top:118px;left:17px}}
+
 #load.notice{width:min(440px,85%);letter-spacing:0;font-size:16px;line-height:1.7;color:#fffcf6}
 #load.notice h2{font-size:25px;font-weight:500;margin:0}
 #load.notice p{color:#ece0cb;margin:16px auto 28px}
