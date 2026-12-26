@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mlI4I0pE4XEBo712llicgbaq7RpznWpajBidmIwARMY='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qSZsa2GBVKucHOdhvmG/jbQP6DVZQiKiyHk+yy644vI='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -2650,6 +2650,7 @@ function engine(cv,invalidate){
  const slotIndex=(k)=>k.startsWith('detail')?'tree'+k.slice(6):k;
 // Mesh decoding never touches the DOM. Binary lookup and presentation stay on the main thread.
  async function unpackScene({input,id,nv,nf,b,w,lo,span}){
+  const normals={};
   // The plan has its own index list. It reuses the original vertices, UVs and articulated parts.
   function horizon(v,indices){
    if(id==='g13'||id.startsWith('detail')||id.startsWith('tree'))return new Uint32Array(0);
@@ -2662,10 +2663,16 @@ function engine(cv,invalidate){
    for(let i=0;i<indices.length;i+=3){
     const a=indices[i]*stride,b=indices[i+1]*stride,c=indices[i+2]*stride;
     const x=coord[a],y=coord[a+1],z=coord[a+2];
-    if(dy+Math.min(y,coord[b+1],coord[c+1])*sy>end)continue;
+    const above=dy+Math.min(y,coord[b+1],coord[c+1])*sy>end;
+    const tag=short?0:v[a*4+19];
+    if(above&&!tag)continue;
     const ax=(coord[b]-x)*sx,ay=(coord[b+1]-y)*sy,az=(coord[b+2]-z)*sz,bx=(coord[c]-x)*sx,by=(coord[c+1]-y)*sy,bz=(coord[c+2]-z)*sz;
     const u=ay*bz-az*by,o=az*bx-ax*bz,r=ax*by-ay*bx;
-    if(u*u+o*o+r*r<threshold)continue;
+    // Sum the unnormalised triangle normals, including the top of tall paintings.
+    if(tag&&(v[a*4+15]===1||v[a*4+15]===3)){
+     const n=normals[tag]??=[0,0,0];n[0]+=u;n[1]+=o;n[2]+=r
+    }
+    if(above||u*u+o*o+r*r<threshold)continue;
     out[n++]=indices[i];out[n++]=indices[i+1];out[n++]=indices[i+2]
    }
    return out.slice(0,n)
@@ -2710,7 +2717,7 @@ function engine(cv,invalidate){
 
   // Index-only motion proxy. Never weld vertices or change the depth of a painting.
   const contour=horizon(whole,faces);
-  if(!b)return {whole,contour};
+  if(!b)return {whole,contour,normals};
   const xyz=new Float32Array(whole.buffer,0,nv*6),alternate=new Uint32Array(nf);
   const lod=[];let n=0;
   for(const [start,length] of b){
@@ -2729,7 +2736,7 @@ function engine(cv,invalidate){
    }
    lod.push([from,n-from])
   }
-  return {whole,contour,lod,reduced:alternate.slice(0,n)}
+  return {whole,contour,normals,lod,reduced:alternate.slice(0,n)}
  }
  function workerMain(){
   self.onmessage=async e=>{
@@ -2972,10 +2979,60 @@ function engine(cv,invalidate){
   }
   return centers[0].id
  }
+ // Only actual printed surfaces are eligible. Frames, furniture and untagged walls
+ // must never be promoted to a hit by proximity. Measure after placement corrections.
+ const prints=[],printPlanes=[];
+ function registerPrints(v,nv,normals){
+  const start=printPlanes.length;
+  for(const [key,n] of Object.entries(normals)){
+   const id=Number(key),item=FLOOR.items[id-1];
+   if(item?.kind!=='art'&&item?.kind!=='label')continue;
+   const length=Math.hypot(...n),flat=Math.hypot(n[0],n[2]);
+   if(flat<1e-9)continue;
+   const nx=n[0]/length,ny=n[1]/length,nz=n[2]/length;
+   const rx=n[2]/flat,rz=-n[0]/flat;
+   const s={id,nx,ny,nz,rx,rz,ux:ny*rz,uy:flat/length,uz:-ny*rx,
+    plane:nx*item.pos[0]+ny*item.pos[1]+nz*item.pos[2],
+    left:Infinity,right:-Infinity,bottom:Infinity,top:-Infinity};
+   prints[id]=s;printPlanes.push(s)
+  }
+  if(start===printPlanes.length)return;
+  const points=new Float32Array(v.buffer,0,6*nv);
+  for(let i=0;i<nv;i++){
+   const s=prints[v[24*i+19]];if(!s)continue;
+   const x=points[6*i],y=points[6*i+1],z=points[6*i+2];
+   const u=s.rx*x+s.rz*z,t=s.ux*x+s.uy*y+s.uz*z;
+   s.left=Math.min(s.left,u);s.right=Math.max(s.right,u);
+   s.bottom=Math.min(s.bottom,t);s.top=Math.max(s.top,t)
+  }
+ }
+ let frameView=null,sampleView=null;
+ // Use the same pixel centre and projection as the depth-tested geometry pass.
+ // Keep zero (occlusion) and all non-print IDs. A neighbouring byte is recoverable
+ // only if the ray actually intersects that nearer printed surface.
+ function printAt(id,view,x=view.w>>1,y=view.h>>1){
+  if(!prints[id])return id;
+  const {eye,fw,rt,up,tx,ty,w,h}=view;
+  const a=((2*x+1)/w-1)*tx,b=((2*y+1)/h-1)*ty;
+  const dx=fw[0]+rt[0]*a+up[0]*b,dy=fw[1]+up[1]*b,dz=fw[2]+rt[2]*a+up[2]*b;
+  let nearest=80,hit=0;
+  for(const s of printPlanes){
+   const den=dx*s.nx+dy*s.ny+dz*s.nz;
+   if(den>=-1e-7)continue;
+   const d=(s.plane-eye[0]*s.nx-eye[1]*s.ny-eye[2]*s.nz)/den;
+   if(d<.05||d>=nearest)continue;
+   const X=eye[0]+dx*d,Z=eye[2]+dz*d,u=X*s.rx+Z*s.rz;
+   if(u<s.left||u>s.right)continue;
+   const t=X*s.ux+(eye[1]+dy*d)*s.uy+Z*s.uz;
+   if(t<s.bottom||t>s.top)continue;
+   nearest=d;hit=s.id
+  }
+  return Math.abs(hit-id)<=1?hit:0
+ }
  function upload(target,b){const id=g.createBuffer();g.bindBuffer(target,id);g.bufferData(target,b,g.STATIC_DRAW);return id}
  async function mesh(id){
   const key=id.startsWith("mini")?id.slice(4):id;const {nv,nf,b}=key===id?FLOOR.meshes[key]:LOW.meshes[key];const compact=['g1','g2','g4','g8','g9','g13','g6','g7'].includes(key);
-  const {whole,lod,reduced,contour}=await decoded(id,nv,nf,compact?b:null);
+  const {whole,lod,reduced,contour,normals}=await decoded(id,nv,nf,compact?b:null);
   const ofs=24*nv,faces=new Uint32Array(whole.buffer,ofs,nf);
   const vao=g.createVertexArray();g.bindVertexArray(vao);
   const chairs=key==='g6'?room.furniture[id]:null;
@@ -3002,6 +3059,7 @@ function engine(cv,invalidate){
     return v
    })
   }
+  registerPrints(whole,nv,normals);
   upload(g.ARRAY_BUFFER,whole.subarray(0,ofs));const original=upload(g.ELEMENT_ARRAY_BUFFER,faces),far=lod?upload(g.ELEMENT_ARRAY_BUFFER,reduced):null;
   [[3,g.FLOAT,false,0],[3,g.BYTE,true,12],[1,g.UNSIGNED_BYTE,false,15],[3,g.UNSIGNED_BYTE,true,16],[1,g.UNSIGNED_BYTE,false,19],[2,g.UNSIGNED_SHORT,true,20]].forEach(([n,t,u,k],i)=>{
    g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,u,24,k)
@@ -3033,18 +3091,20 @@ function engine(cv,invalidate){
   g.useProgram(p.id);
   g.uniform3fv(p.eye,eye);g.uniform3fv(p.fw,forward);g.uniform3fv(p.rt,right);g.uniform3fv(p.up,up);g.uniform2f(p.tang,x,y);
  }
- let lastActor=0,lastPick=-1,prev=-10;
+ let lastActor=0,lastPick=-1;
   // Fetch the previous reticle sample only once its GPU fence has signalled.
  const pbo=g.createBuffer(),pack=g.PIXEL_PACK_BUFFER,pixel=new Uint8Array(4);
  g.bindBuffer(pack,pbo);g.bufferData(pack,4,g.STREAM_READ);g.bindBuffer(pack,null);
  let fence=null;
  function reticle(w,h,pickNow,quality){
-  let fresh=false;
+  let fresh=false,view=frameView;
+  // A synchronous inspection supersedes pending motion samples, even on slow GPUs.
+  if(fence&&quality&&pickNow){g.deleteSync(fence);fence=null;sampleView=null}
   if(fence){
    const status=g.clientWaitSync(fence,0,0);
    if(status!==g.TIMEOUT_EXPIRED){
     if(status!==g.WAIT_FAILED){
-     g.bindBuffer(pack,pbo);g.getBufferSubData(pack,0,pixel);g.bindBuffer(pack,null);fresh=!quality
+     g.bindBuffer(pack,pbo);g.getBufferSubData(pack,0,pixel);g.bindBuffer(pack,null);fresh=!quality;view=sampleView
     }
     g.deleteSync(fence);fence=null
    }
@@ -3054,11 +3114,15 @@ function engine(cv,invalidate){
    if(quality){g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,pixel);fresh=true}
    else{
     g.bindBuffer(pack,pbo);g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,0);
-    fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.bindBuffer(pack,null)
+    sampleView=frameView;fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.bindBuffer(pack,null)
    }
    g.readBuffer(C0)
   }
-  if(fresh){lastPick=pixel[2];lastActor=pixel[3]}
+  if(fresh){lastPick=printAt(pixel[2],view);lastActor=pixel[3]}
+  // A late readback or a held hint must still be under the current reticle.
+  if(prints[lastPick]&&(!fresh||view!==frameView)&&printAt(lastPick,frameView)!==lastPick){
+   lastPick=lastActor=0;fresh=true
+  }
   return fresh
  }
  function draw(camera,w,h,pickNow,quality,outW=w,outH=h,fast=0){
@@ -3067,6 +3131,7 @@ function engine(cv,invalidate){
   const near=update(eye,false,!quality);streaming(eye,quality);
   const c=Math.cos(yaw),s=Math.sin(yaw),l=Math.cos(pitch),u=Math.sin(pitch);
   const fw=[s*l,u,-c*l],rt=[c,0,s],up=[-s*u,l,c*u],tx=tan*w/h,ty=tan;
+  frameView={eye:eye.slice(),fw,rt,up,tx,ty,w,h};
   let count=0;
   const planes=[fw];
   for(let r of [1,-1])planes.push(fw.map((a,i)=>a*tx+r*rt[i]),fw.map((a,i)=>a*ty+r*up[i]));
@@ -3079,6 +3144,8 @@ function engine(cv,invalidate){
    for(const v of planes)if((a[v[0]>0?5:2]-eye[0])*v[0]+(a[v[1]>0?6:3]-eye[1])*v[1]+(a[v[2]>0?7:4]-eye[2])*v[2]<-.008)return false;
    return true
   }
+  // The two 8-bit targets contain numeric identifiers as well as colour.
+  g.disable(g.DITHER);
   g.bindFramebuffer(F,def);
   g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);
   g.activeTexture(g.TEXTURE9);g.bindTexture(T,gpu[9]);
@@ -3119,6 +3186,7 @@ function engine(cv,invalidate){
   g.bindVertexArray(null);g.disable(g.DEPTH_TEST);
   glassPass(eye,fw,rt,up,tx,ty,true);
   const fresh=reticle(w,h,pickNow,quality);
+  g.enable(g.DITHER);
   if(fresh&&quality)detail(lastPick,camera,h);
   if(!quality&&(refineTimer||fresh&&lastPick!==wanted)){clearTimeout(refineTimer);refineTimer=0;if(fresh&&lastPick!==wanted)wanted=asked=0}
   g.bindFramebuffer(F,post);
@@ -3143,8 +3211,10 @@ function engine(cv,invalidate){
  function at(u,v,includeItem=false){
   const b=new Uint8Array(4);
   g.bindFramebuffer(g.READ_FRAMEBUFFER,def);g.readBuffer(C0+1);
-  g.readPixels(Math.min(width-1,Math.max(0,Math.floor(width*u))),Math.min(height-1,Math.max(0,Math.floor(height*(1-v)))),1,1,g.RGBA,g.UNSIGNED_BYTE,b);
-  g.readBuffer(C0);g.bindFramebuffer(g.READ_FRAMEBUFFER,null);return includeItem?{id:b[2],actor:b[3]}:b[3]
+  const x=Math.min(width-1,Math.max(0,Math.floor(width*u))),y=Math.min(height-1,Math.max(0,Math.floor(height*(1-v))));
+  g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,b);
+  g.readBuffer(C0);g.bindFramebuffer(g.READ_FRAMEBUFFER,null);
+  return includeItem?{id:printAt(b[2],frameView,x,y),actor:b[3]}:b[3]
  }
   // A second, cutaway camera uses the live mesh buffers. Read back asynchronously so walking never waits on the map.
  const floorV=geoV.slice(0,geoV.indexOf('void main()'))+`
@@ -3283,6 +3353,7 @@ function engine(cv,invalidate){
 }
 window.makeWalk=engine;
 })();
+
 ;
 /* 黄苗子艺术馆 / First person walkthrough */
 (()=>{
@@ -4868,13 +4939,15 @@ function endLook(e){
 }
 function pickTap(e){
  if(mode||watching>=0||!ready||scope||!desk.hidden)return;
- const hit=motor.at(pointX16(e)/viewW,pointY16(e)/viewH,true);
- if(!hit.id&&!hit.actor)hit.actor=openingAt(pointX16(e)/viewW,pointY16(e)/viewH);
+ const x=pointX16(e),y=pointY16(e),u=x/viewW,v=y/viewH;
+ const hit=motor.at(u,v,true);
+ if(!hit.id&&!hit.actor)hit.actor=openingAt(u,v);
  if(withinReach(hit.actor))return operate(hit.actor);
  const chair=chairChoice(hit.id);if(chair)return sit(chair.index-300);
  const obj=itemInReach(hit.id);
  if(obj)return reader(obj);
- if(live&&Math.hypot(pointX16(e)-viewW/2,pointY16(e)-viewH/2)<19)inspect()
+ // Keep the reticle shortcut for controls, never snap a missed tap to nearby print.
+ if(live&&live.kind!=='label'&&live.kind!=='art'&&Math.hypot(x-viewW/2,y-viewH/2)<19)inspect()
 }
 pad.onpointerdown=beginMove;pad.onpointermove=drive;
 pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=endLook;
@@ -4901,6 +4974,7 @@ window.addEventListener('resize',()=>{
  resetThumbs();drag=null;if(rolling)showFilmUI();if(framing&&watching<0&&!scope)fitFrame();
  dirty=true;force=true;if(mode==='map')drawMap()
 });
+
 document.addEventListener('visibilitychange',()=>{stop();dirty=true});
 const labelNames={art:'书画与陈列',label:'作品展签',stone:'门前石刻',seat:'椅背纸签'};
 function subset(){
