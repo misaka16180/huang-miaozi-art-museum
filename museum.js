@@ -1899,7 +1899,7 @@ const names=['门廊','序厅','报告席','中厅','书案区','尽端展区','
 const area=d=>d>45.06?0:d>40.9?1:d>26?2:d>17.68?3:d>7.12?4:5;
 const camera={eye:[3.57,1.53,49.36],yaw:.043,pitch:.036,tan:.62};
 let motor,ready=false,dirty=true,wasMoving=false,lastTime=0,lastMove=0,lastPick=0,force=false,live=null,phase=0,speedX=0,speedZ=0,viewHeight=1.53,zoom=1,focus=false,still=true,quality=0,soft=false;
-let keys=new Set(),stick=[0,0],drag=null,touch=false,scale=1,zone=-1,mode='',ret=null,cur=null,cat='art',query='',fromGallery=false,toastTimer,lastHover=-1,localId='entry',lock=false;
+let keys=new Set(),stick=[0,0],drag=null,touch=false,scale=1,zone=-1,mode='',cur=null,cat='art',query='',fromGallery=false,toastTimer,lastHover=-1,localId='entry',lock=false;
 const touchable=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let visited=new Set(),collected=new Set();
 try{const old=JSON.parse(localStorage.getItem('hmz.walk.1'));if(old){visited=new Set(old.z);collected=new Set(old.i)}}catch{}
@@ -2311,6 +2311,60 @@ function broadcast(id,auto=false){
  if(rolling)stopFilm(false);
  slideAuto=auto;slideTimer=0;S.slide=id;S.tv=true;motor.display(id);dirty=true;
 }
+// A cast is a visit to the display. The visitor and the open page are separate return targets.
+const castTrail=$('#castTrail');
+let visit=null,readSnapshot=null,browseLocked=false;
+function startCast(){
+ if(mode!=='read'||cur?.kind!=='art'||!readSnapshot)return;
+ const [x,,z]=camera.eye;
+ const atDisplay=Math.abs(x-3.81)<1.45&&z>=37.45&&z<40.84;
+ const origin=visit&&atDisplay?visit.origin:{x,z,h:viewHeight,yaw:camera.yaw,pitch:camera.pitch,zoom,scope,beforeScope,locked:browseLocked};
+ const next={origin,page:readSnapshot()};
+ // One same-document history step, even when switching works in front of the display.
+ // The URL stays shareable and returning never requires an external navigation.
+ try{
+  const method=visit&&history.state?.hmzCast10?'replaceState':'pushState';
+  history[method]({hmzCast10:next},'')
+ }catch{} // Local/embedded viewers can still use both explicit controls.
+ showCast(next)
+}
+function showCast(next){
+ const p=next?.origin,o=next?.page;
+ if(!p||!o||!by(o.id)||![p.x,p.z,p.h,p.yaw,p.pitch,p.zoom].every(Number.isFinite))return false;
+ visit=next;
+ if(!desk.hidden)showDesk(false);
+ document.body.classList.remove('quiet');
+ broadcast(o.id);screenView();tab='hardware';
+ const a=outsideLocation(p.x,p.z),place=names[a<0?area(p.z):a];
+ $('#castPlace').textContent=place;
+ $('#castHome').title='回到'+place+'的原视角 · 退格键';
+ $('#castRead').title='继续细看《'+title(by(o.id))+'》';
+ castTrail.hidden=false;
+ return true
+}
+function finishCast(target,native=false){
+ if(!visit)return;
+ const {origin:p,page:q}=visit;
+ visit=null;castTrail.hidden=true;
+ if(!native&&history.state?.hmzCast10&&history.length>1)history.back();
+ if(target==='stay'){cv.focus({preventScroll:true});return}
+ if(!desk.hidden)showDesk(false);
+ if(rolling)stopFilm();
+ clearTimeout(toastTimer);$('#toast').hidden=true;
+ relocate(p.x,p.z,p.h,p.yaw,p.pitch);
+ zoom=p.zoom;camera.tan=(innerWidth<innerHeight?.82:.615)/zoom;
+ if(p.scope){zoom=p.beforeScope;scopeToggle();zoom=p.zoom;updateOptics()}
+ remember();
+ if(target==='read'){
+  cat='art';fromGallery=q.gallery;query=q.query;scroll=q.scroll;
+  reader(by(q.id),q.idx,q);browseLocked=p.locked;
+ }else if(p.locked&&!native&&!touchable)lockMouse()
+}
+addEventListener('popstate',e=>{
+ if(!ready)return;
+ if(e.state?.hmzCast10)showCast(e.state.hmzCast10);
+ else if(visit)finishCast('read',true)
+});
 function advance(inc,auto=false){
  const idx=shows.findIndex(a=>a.id===S.slide);broadcast(shows[(idx+shows.length+inc)%shows.length].id,auto)
 }
@@ -2899,6 +2953,8 @@ function subset(){
 }
 let photoTicker=null;
 function open(m,t,html){
+ if(!mode)browseLocked=document.pointerLockElement===cv;
+ readSnapshot=null;
  if(rolling)reel.pause();
  photoTicker=null;
  if(watching>=0)leaveFeed();
@@ -2910,7 +2966,7 @@ function open(m,t,html){
 function resume(){
  photoTicker=null;
  $('#touchBtns button').textContent=viewHeight<1.08?'起':'蹲';
- mode='';syncFilm();panel.hidden=true;body.replaceChildren();cv.focus({preventScroll:true});fromGallery=false;force=dirty=true;ret=null;cur=null;
+ mode='';syncFilm();panel.hidden=true;body.replaceChildren();cv.focus({preventScroll:true});fromGallery=false;force=dirty=true;readSnapshot=null;cur=null;
 }
 function back(){
  if(mode==='read'&&fromGallery)gallery(true);else resume()
@@ -3127,7 +3183,7 @@ function gallery(keep=false){
  list();$('.choice input').oninput=e=>{query=e.target.value.trim();list()};body.scrollTop=scroll
 }
 let scalePhoto,nativePhoto;
-function reader(o,idx=0){
+function reader(o,idx=0,saved=null){
  if(!o)return;
  if(mode==='gallery'){fromGallery=true;scroll=body.scrollTop}
  if(!fromGallery){cat=o.kind;query=''}
@@ -3154,7 +3210,8 @@ function reader(o,idx=0){
   options=[['复排版','card'+k],['椅背近景','back'+k]];
 
  }
- if(idx>=options.length)idx=0;
+ if(saved)idx=options.findIndex(([,key])=>key===saved.src);
+ if(idx<0||idx>=options.length)idx=0;
  const [label,src]=options[idx],readyTitle=title(o);
  const plate=o.kind==='art',entry=plate&&MUSEUM.plates[k],profile=src.startsWith('edition')||src===('art'+k)||src===('original'+k);
  const srcPrinted=entry&&profile&&(entry[1]||src.startsWith('edition'));
@@ -3163,6 +3220,11 @@ function reader(o,idx=0){
  open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><div id="paperWaiting"><i></i><b>'+esc(readyTitle)+'</b><span>正在准备图像</span></div><small id="photoStat"><span></span><button hidden></button><i></i></small><img id="photo" hidden alt="">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('native','1∶1')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div>'+byline+'<p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+(o.kind==='art'&&shows.some(s=>s.id===k)?button('cast','投到展厅屏幕'):'')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
  const box=$('.viewer'),photoStat=$('#photoStat'),badge=$('#plateLevel');
  let img=$('#photo'),rank=0,scale=1,x=0,y=0,atNative=false,decoded=false;
+ const bio=$('.bio');
+ // Store relative offsets so a phone rotation or a differently sized preview keeps the same detail.
+ let pan=saved;
+ if(saved){scale=saved.scale;atNative=saved.native;bio.scrollTop=saved.bio}
+ readSnapshot=()=>({id:k,src,idx,scale,native:atNative,dx:pan?.dx??x/(img.clientWidth||1),dy:pan?.dy??y/(img.clientHeight||1),bio:bio.scrollTop,gallery:fromGallery,query,scroll});
  const touches=new Map(),drawing=/^(original|art)/.test(src),id=src.replace(/^(original|art)/,''),hi=src.startsWith('original');
  const labelFor=key=>key.startsWith('original')?(srcPrinted?'图版与装裱':'底图'):key.startsWith('art')?'作品预览':key.startsWith('frame')?'装裱图':key.startsWith('label')?'展签':label;
  const name=labelFor(src);
@@ -3171,8 +3233,9 @@ function reader(o,idx=0){
   const X=Math.max(0,(img.clientWidth*scale-box.clientWidth*.86)/2),Y=Math.max(0,(img.clientHeight*scale-box.clientHeight*.8)/2);
   x=lim(x,-X,X);y=lim(y,-Y,Y);img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
  }
- scalePhoto=(s,dx=0,dy=0)=>{atNative=false;const sc=s?lim(scale*s,1,22):1;x=dx+(x-dx)*sc/scale;y=dy+(y-dy)*sc/scale;scale=sc;fix()};
- nativePhoto=()=>{
+ scalePhoto=(s,dx=0,dy=0)=>{pan=null;atNative=false;const sc=s?lim(scale*s,1,22):1;x=dx+(x-dx)*sc/scale;y=dy+(y-dy)*sc/scale;scale=sc;fix()};
+ nativePhoto=(restore=false)=>{
+  if(!restore)pan=null;
   atNative=true;
   if(rank<3)return;
   const ratio=img.naturalWidth/(Math.max(1,img.clientWidth)*Math.max(.5,devicePixelRatio));
@@ -3188,7 +3251,11 @@ function reader(o,idx=0){
   $('#paperWaiting').hidden=true;
   if(n===3){
    photoStat.hidden=true;msg.textContent='';reopen.hidden=true;photoTicker=null;
-   if(atNative)nativePhoto()
+   if(atNative)nativePhoto(true)
+  }
+  if(pan){
+   x=pan.dx*img.clientWidth;y=pan.dy*img.clientHeight;fix();
+   if(n===3)pan=null
   }
   if(badge)badge.textContent='正在看　'+which+' · '+w+' × '+h+' px';
  }
@@ -3243,14 +3310,14 @@ function reader(o,idx=0){
   const a=e.clientX,b=e.clientY;
   if(touches.size===2){
    const q=Array.from(touches).find(p=>p[0]!==e.pointerId)[1];scalePhoto(Math.hypot(q[0]-a,q[1]-b)/Math.max(1,Math.hypot(q[0]-prev[0],q[1]-prev[1])))
-  }else{x+=a-prev[0];y+=b-prev[1];fix()}
+  }else{pan=null;x+=a-prev[0];y+=b-prev[1];fix()}
   touches.set(e.pointerId,[a,b])
  };
  box.onpointerup=box.onpointercancel=e=>touches.delete(e.pointerId)
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，按 E 后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
@@ -3284,7 +3351,10 @@ function action(command){
  case 'retryall':flow.retryAll();drawNetwork(flow.network());break;
  case 'region':sectionNo=+b;drawNetwork(flow.network());break;
  case 'prefetch':motor.preload(level(+b).missing);drawNetwork(flow.network());break;
- case 'cast':broadcast(cur.k);seePart(4);tab='hardware';toast('已投到展厅屏幕，可按 L 换画');break;
+ case 'cast':startCast();break;
+ case 'castHome':finishCast('home');break;
+ case 'castRead':finishCast('read');break;
+ case 'castStay':finishCast('stay');break;
  case 'return':back();break;
  case 'close':resume();break;
  case 'map':map();break;
@@ -3316,6 +3386,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||!ready||document.fullscreenElement===reel)return;
  if(e.target.closest?.('#cinema input')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End','Home','Space'].includes(e.code))return;
+ if(visit&&!mode&&watching<0&&!scope&&desk.hidden&&!document.body.classList.contains('quiet')&&
+   (e.code==='Backspace'||e.code==='Escape'&&!document.pointerLockElement)&&
+   !e.target.closest?.('input,textarea,select,[contenteditable="true"]')){
+  e.preventDefault();if(!e.repeat)finishCast('home');return
+ }
  if(e.code==='Escape'){
   if((watching>=0||scope)&&!mode&&desk.hidden){leaveFeed();e.preventDefault();return}
   if(!desk.hidden){showDesk(false);e.preventDefault()}else if(mode){e.preventDefault();resume()}else if(!lock){document.body.classList.remove('quiet');zoom=1;dirty=true}
@@ -3375,7 +3450,8 @@ async function init(){
   ready=true;force=true;
   const route=location.hash.slice(1).split('/');
   const details=route[0]==='read'&&route.length===3?by(route[2],route[1]):null;
-  if(['screen','film','console','exit'].includes(route[0])||!rejoin()){
+  const restoredCast=showCast(history.state?.hmzCast10);
+  if(!restoredCast&&(['screen','film','console','exit'].includes(route[0])||!rejoin())){
    if(details)face(details);
    if(jumps.includes(route[0]))jump(route[0]);
    if(route[0]==='screen'||route[0]==='film')screenView();
@@ -3386,6 +3462,7 @@ async function init(){
   flow.finish();render(true,false);requestAnimationFrame(frame);
   $('#cover').className='done';setTimeout(()=>$('#cover').hidden=true,500);
   cv.focus({preventScroll:true});document.body.dataset.ready='1';
+  if(restoredCast)return;
   if(details)reader(details);
   else if(route[0]==='map')map(['load','flat','jobs'].includes(route[1])?route[1]:'scene');
  }catch(e){fallback(e)}

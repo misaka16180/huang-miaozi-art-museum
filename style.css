@@ -596,6 +596,35 @@ body.controls #stream,body.controls #warning{display:none}
  .projecting #touchMove{left:14px;bottom:12px}
  .projecting #cinema{max-width:calc(100% - 260px)}
 }
+/* The return controls occupy the compass slot, leaving the display and its subtitles clear. */
+#castTrail:not([hidden])+#compass{display:none}
+#castTrail{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:#11201ff0;border:1px solid #b9e2d955;backdrop-filter:blur(12px);box-shadow:0 4px 20px #0a141333;white-space:nowrap}
+#castTrail button{min-height:35px;padding:0 11px;gap:7px;font-size:14px;letter-spacing:.035em;border-radius:6px}
+#castTrail svg{width:17px;height:17px}
+#castTrail #castHome{background:#a7f6e51a;color:var(--signal);font-weight:600}
+#castHome small{color:#cee3db;font-weight:400;font-size:12px;letter-spacing:.05em}
+#castHome kbd{height:20px;font-size:11px;color:#dbede8;border-color:#d8efe847}
+#castTrail button:last-child{color:#c0cdc8;padding:0 8px}
+#castTrail button:hover,#castTrail #castHome:hover{background:#93ebdb33;color:white}
+@media(pointer:coarse),(max-width:1170px){#castHome kbd{display:none}}
+@media(max-width:1020px){#castHome small{display:none}#castTrail button{padding-inline:9px}}
+@media(max-width:680px){
+ #castTrail{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 10px)}
+ #castHome small{display:inline}
+ #castTrail button{min-height:38px;font-size:13px}
+ #castTrail button:last-child{width:36px}
+ #hud:has(#castTrail:not([hidden])) #toast{top:calc(128px + env(safe-area-inset-top));width:max-content;max-width:90vw}
+}
+@media(max-width:680px) and (max-height:540px){
+ #hud header:has(#castTrail:not([hidden])) #brand{display:none}
+ #castTrail{position:static;transform:none}#castHome small{display:none}
+ #castTrail button{min-height:32px;padding-inline:7px;gap:4px}
+}
+@media(max-width:435px) and (max-height:540px){
+ #castTrail button svg:not([data-act=castStay] svg){display:none}
+ #castTrail button:last-child{width:25px}#castTrail button{padding-inline:5px;font-size:12px}
+}
+
 #load.notice{width:min(440px,85%);letter-spacing:0;font-size:16px;line-height:1.7;color:#fffcf6}
 #load.notice h2{font-size:25px;font-weight:500;margin:0}
 #load.notice p{color:#ece0cb;margin:16px auto 28px}
