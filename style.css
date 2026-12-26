@@ -33,7 +33,7 @@ nav i,#guide i{height:17px;width:1px;background:#fff6e55c}
 #aim.found{width:23px;height:23px;border:1px solid var(--gold);box-shadow:0 0 3px #2d200b88,inset 0 0 3px #2d200b88}
 #target{position:absolute;top:69%;left:50%;transform:translateX(-50%);padding:10px 19px;letter-spacing:.08em;background:linear-gradient(90deg,transparent,#171510bd 12%,#171510bd 88%,transparent);font-size:15px;max-width:70vw;animation:rise .23s ease-out}
 #target span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#target svg{color:var(--gold);width:18px} 
+#target svg{color:var(--gold);width:18px}
 kbd{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:22px;padding:0 4px;font:500 12px var(--ui);text-shadow:0 1px 2px #0004;border:1px solid #fff8e56e;border-radius:4px;background:#1f1c1824;letter-spacing:0}
 #target kbd{color:#211d17;background:#fff5df;font-weight:bold;text-shadow:none}
 footer{bottom:clamp(20px,4.6vh,60px);align-items:flex-end}
@@ -265,6 +265,31 @@ a.em,.tools button.em{background:var(--gold);color:#1c1812}
 #scopeBar svg{width:14px;height:14px}
 .quiet #scopeBar,.controls #scopeBar{display:none}
 @media(max-width:740px){#scopeBar{top:118px;left:17px}}
+
+#localRead{display:block;color:var(--signal);font-size:12px;letter-spacing:.03em;margin-top:13px;text-align:left}
+#pipeline{margin-top:22px}
+#desk .tabs{gap:2px}#desk .tabs button{gap:4px;font-size:13px}
+#desk .tabs button svg{width:15px}
+#localData b{font:12px var(--mono);color:#abe3d6}
+#desk .well [data-ui="cache.clear"][aria-pressed=false]{color:#ebc7b0}
+@media(min-width:741px) and (max-width:1120px){#guide span:nth-child(5),#guide i:nth-child(6){display:none}}
+@media(max-width:450px){#touchBtns{right:16px;gap:7px}#touchMove{left:16px}#touchBtns button{width:42px;height:42px}#touchBtns [data-act=leap]{transform:translateY(-41px);width:48px;height:48px}}
+@media(max-height:535px){#localRead{margin:5px 0}#pipeline{margin-top:10px}}
+#target.artAim{top:auto;bottom:max(10.8%,72px);max-width:min(64vw,656px);background:linear-gradient(90deg,transparent,#181816e8 7%,#181816e8 93%,transparent);padding:10px 27px;gap:9px}
+#artSignal{display:none}
+.artAim #artSignal{display:block;font:11px var(--ui);font-variant-numeric:tabular-nums;letter-spacing:.035em;white-space:nowrap;color:var(--gold);padding-left:12px;border-left:1px solid #ffffff45}
+#artSignal.loaded{color:var(--signal)}
+.plateInfo{margin:22px 0 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:#ccc7bd;font:13px/1.96 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:.045em}
+.plateInfo div:first-child{color:var(--gold)}
+.plateInfo #plateLevel{color:var(--signal)}
+.zoomtools button[data-act=native]{font:13px var(--ui)}
+@media(max-width:760px),(max-height:530px){
+ #target.artAim{max-width:min(87vw,430px);padding:9px 19px;gap:6px;bottom:auto;top:64%}
+ .artAim #artSignal{font-size:10px;padding-left:7px}
+ .plateInfo{display:flex;gap:0 14px;flex-wrap:wrap;font-size:11.5px;margin-top:12px;padding:7px 0}
+ .plateInfo #plateLevel{width:100%}
+}
+@media(max-height:530px) and (orientation:landscape){#target.artAim{top:auto;bottom:8%}}
 
 #load.notice{width:min(440px,85%);letter-spacing:0;font-size:16px;line-height:1.7;color:#fffcf6}
 #load.notice h2{font-size:25px;font-weight:500;margin:0}

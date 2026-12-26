@@ -31,7 +31,8 @@ function schedule(){
 function setGroup(k){
  if(k==='index'||k==='rig')return '场景索引';
  if(/^light|^z/.test(k))return '环境光影';
- if(/^art/.test(k))return '高清画心';
+ if(/^original/.test(k))return '画心底图';
+ if(/^art/.test(k))return '作品预览';
  if(/^mini/.test(k))k=k.slice(4);
  if(k==='ground'||k==='g0')return '石材地坪';
  if(/^k[0-3]$/.test(k))return '入口石雕';
@@ -90,20 +91,117 @@ const flow=window.flow={
   for(const [key,a]of batch)if(a.state!==1)batch.delete(key);
   schedule()
  },
+ canRefine(k){const n=filesIndex['original'+k]?.[2];return n>0&&n<=5100000},
+ size(k){return kb(filesIndex[k]?.[2]||0)},
  stats(){return kb(totalRead)+' · '+completed+' 项'}
 };
 let filesIndex;
+// This database belongs only to the museum. AES keys stay in the browser's key store
+// as non-extractable CryptoKey objects. Each authenticated payload binds the content digest.
+const vault=window.sceneCache=(()=>{
+ const domain='hmz-roam-2',enc=new TextEncoder();
+ let db,key,saved=0,found=0,hits=0,generation=0,sticky=false,mode='开启中',writing=0,used=new Map();
+ const active=new Set();
+ const total=460*1024*1024;
+ const changed=()=>{window.dispatchEvent(new Event('cachechange'));const badge=$id('localRead');if(badge)badge.textContent=hits?'本地命中 '+kb(found):mode==='不可用'?'仅在线读取':'本地加密缓存'};
+ const result=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+ const ended=t=>new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onabort=()=>reject(t.error||Error('存储已取消'))});
+ const limited=(p,ms)=>new Promise((resolve,reject)=>{
+  let clock=setTimeout(()=>reject(Error('缓存超时')),ms);
+  p.then(v=>{clearTimeout(clock);resolve(v)},e=>{clearTimeout(clock);reject(e)})
+ });
+ const read=(s,id)=>result(db.transaction(s).objectStore(s).get(id));
+ async function init(){
+  const op=indexedDB.open(domain,1);
+  op.onupgradeneeded=()=>{
+   const d=op.result;d.createObjectStore('keys');d.createObjectStore('data');d.createObjectStore('lengths')
+  };
+  db=await result(op);
+  db.onversionchange=()=>{db.close();mode='不可用';changed()};
+  key=await read('keys','device');
+  if(!key){
+   const fresh=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+   const t=db.transaction('keys','readwrite'),s=t.objectStore('keys'),q=s.get('device');
+   q.onsuccess=()=>{if(!q.result)s.put(fresh,'device')};
+   await ended(t);
+   key=await read('keys','device')
+  }
+  if(!key||key.extractable||key.algorithm.name!=='AES-GCM')throw Error('密钥存储不可用');
+  const store=db.transaction('lengths').objectStore('lengths');
+  const [keys,sizes]=await Promise.all([result(store.getAllKeys()),result(store.getAll())]);
+  keys.forEach((k,i)=>{used.set(k,sizes[i]);saved+=sizes[i]});
+  mode='已启用';
+  navigator.storage?.persisted?.().then(v=>{sticky=v;changed()}).catch(()=>{});
+  changed();return true
+ }
+ const ready=limited(init(),2300).catch(()=>{mode='不可用';changed();return false});
+ function params(id,iv){return {name:'AES-GCM',iv,additionalData:enc.encode(domain+'|'+id),tagLength:128}}
+ async function erase(id){
+  const t=db.transaction(['data','lengths'],'readwrite');
+  for(const k of ['data','lengths'])t.objectStore(k).delete(id);
+  await ended(t);saved-=used.get(id)||0;used.delete(id)
+ }
+ async function get(file){
+  const [,id,n]=file;
+  if(!(await ready)||!used.has(id))return null;
+  try{
+   const q=await limited(read('data',id),1800);
+   if(!q){saved-=used.get(id)||0;used.delete(id);return null}
+   const plain=await crypto.subtle.decrypt(params(id,q.iv),key,q.cipher);
+   if(plain.byteLength!==n)throw Error('缓存文件长度异常');
+   hits++;found+=n;changed();return new Uint8Array(plain)
+  }catch(e){
+   if(e.name==='OperationError')try{await erase(id)}catch{}
+   return null
+  }
+ }
+ async function put(file,bytes){
+  const id=file[1],epoch=generation,n=file[2];
+  if(!(await ready)||used.has(id)||active.has(id)||epoch!==generation)return;
+  if(saved+n>total){mode='空间已满';changed();return}
+  active.add(id);writing++;
+  try{
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const cipher=await crypto.subtle.encrypt(params(id,iv),key,bytes);
+   if(epoch!==generation)return;
+   const t=db.transaction(['data','lengths'],'readwrite');
+   t.objectStore('data').put({iv,cipher},id);t.objectStore('lengths').put(n,id);
+   await ended(t);
+   if(epoch===generation){used.set(id,n);saved+=n;mode='已启用'}
+  }catch(e){mode=e.name==='QuotaExceededError'?'本机空间不足':'暂不能写入'}
+  finally{active.delete(id);writing--;changed()}
+ }
+ async function clear(){
+  if(!await ready)return false;
+  generation++;
+  const t=db.transaction(['data','lengths'],'readwrite');
+  t.objectStore('data').clear();t.objectStore('lengths').clear();await ended(t);
+  saved=hits=found=0;used.clear();mode='已启用';changed();return true
+ }
+ async function persist(){
+  if(navigator.storage?.persist)sticky=await navigator.storage.persist();
+  changed();return sticky
+ }
+ function keep(files){
+  const ids=new Set(files.map(f=>f[1]));
+  ready.then(ok=>{if(ok)for(const id of used.keys())if(!ids.has(id))erase(id).catch(()=>{})})
+ }
+ return {get,put,clear,persist,keep,stats:()=>({mode,sticky,saved:kb(saved),found:kb(found),hits,entries:used.size,writing})}
+})();
+
 async function request(file,key){
  const rec=track(key,file);rec.state=1;
  if(!first)clearTimeout(hideTimer);
  schedule();
  const [name,hash,len]=file;
+ const local=await vault.get(file);
+ if(local){completed++;totalRead+=len;rec.received=len;rec.state=2;schedule();return local}
  const url=base+name;
  for(let n=0;n<3;n++){
   const ctl=new AbortController(),cancel=setTimeout(()=>ctl.abort(),Math.max(25000,Math.round(len/95)));
   try{
    const res=await fetch(url,{referrerPolicy:'strict-origin',credentials:'omit',mode:'cors',
-    cache:n?'reload':'force-cache',signal:ctl.signal});
+    cache:'no-store',signal:ctl.signal});
    if(!res.ok)throw Object.assign(Error('资源未能读取 ('+res.status+')'),{status:res.status});
    const data=new Uint8Array(len);let offset=0;
    if(res.body){
@@ -117,6 +215,7 @@ async function request(file,key){
    if(offset!==len)throw Error('资源大小有误');
    const digest=await crypto.subtle.digest('SHA-256',data);
    if(btoa(String.fromCharCode(...new Uint8Array(digest)))!==hash)throw Error('资源完整性校验未通过');
+   vault.put(file,data).catch(()=>{});
    completed++;totalRead+=len;rec.received=len;rec.state=2;schedule();
    return data
   }catch(e){
@@ -130,6 +229,7 @@ try{
  const [data,devices]=await Promise.all([unpack(indexFile,'index'),unpack(deviceFile,'rig')]);
  window.SYS=devices;
  const files=filesIndex=data.objects;
+ vault.keep([indexFile,deviceFile,...Object.values(files)]);
  // Never weld backboards with their frames. All articulated groups use their exact vertex order.
  for(const k of ['g4',...Object.keys(SYS.parts)])delete data.LOW.meshes[k];
  data.FLOOR.items.find(a=>a.k==='L04'&&a.kind==='label').pos[1]-=.067;
@@ -278,7 +378,19 @@ void main(){
  vec3 c=C;
  int m=int(round(info.x));
  if(m==1){
-  if(abs(info.y-fullArt)<.2)c=texture(focusArt,(U-crop.xy)/crop.zw,-.26).rgb;
+  if(abs(info.y-fullArt)<.2){
+   vec2 q=(U-crop.xy)/crop.zw;
+   vec2 dim=vec2(textureSize(focusArt,0));
+   vec2 px=1.42/dim;
+   c=texture(focusArt,q,-.59).rgb;
+   // A small bounded luminance correction for the optical and mip filters.
+   // This only affects the wall preview, never the archival image in the reader.
+   vec3 surround=.25*(texture(focusArt,q+px,-.59).rgb+texture(focusArt,q-px,-.59).rgb+
+    texture(focusArt,q+vec2(px.x,-px.y),-.59).rgb+texture(focusArt,q+vec2(-px.x,px.y),-.59).rgb);
+   float roll=1.-smoothstep(1.6,4.,max(length(dFdx(q)*dim),length(dFdy(q)*dim)));
+   float d=dot(c-surround,vec3(.25,.62,.13));
+   c+=roll*clamp(.59*d,-.056,.056)*smoothstep(.005,.035,abs(d));
+  }
   else c=texture(art,U,-.38).rgb;
  }
  if(m==2)c*=texture(wood,U,-.25).rgb;
@@ -391,7 +503,7 @@ vec3 normalAt(vec2 st){
 uniform highp sampler2D photometry;
 uniform vec4 sceneLight;
 uniform vec3 lampColor;uniform float middleCircuit,windowCircuit;
-uniform int analysis;
+uniform int analysis,fast;
 // A visitor light is attached to the camera and only illuminates the first visible surface.
 float handheld(vec3 v,vec3 n,float z){
  if(sceneLight.x<.001||z>9.)return 0.;
@@ -529,8 +641,10 @@ void main(){
  // Horizon samples in world units keep contact darkening local at all focal lengths.
  vec2 spiral=vec2(cos(rnd*6.28318),sin(rnd*6.28318));
  float occ=0.;
+ int samples=fast>1?2:(fast==1?5:9);
  for(int i=0;i<9;i++){
-  float radius=(float(i)+.85)/9.;
+  if(i>=samples)break;
+  float radius=(float(i)+.85)/float(samples);
   vec2 delta=spiral*radius*min(.05/(z*tang),px*64.);
   spiral=mat2(-.7374,.6755,-.6755,-.7374)*spiral;
   float nz=viewz(uv+delta);
@@ -538,7 +652,7 @@ void main(){
   float dl=length(D);
   occ+=sat((dot(N,D)-min(z*.00032,.0018))/(dl+.0001)-.065)*(1.-smoothstep(.02,.22,dl));
  }
- float ao=max(.48,1.-occ*.136);
+ float ao=max(.48,1.-occ*(1.224/float(samples)));
  float sun=max(0.,dot(N,normalize(vec3(.72,.54,.49))));
  vec3 c=base.rgb*(.88+.13*N.y+.18*sun);
  if(analysis==1){result=vec4(technical(P,N,z,ao,actor),1.);return;}
@@ -690,7 +804,7 @@ function engine(cv,invalidate){
   }
   g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const l={id:p};g.useProgram(p);
-  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor middleCircuit windowCircuit analysis daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
+  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor middleCircuit windowCircuit analysis fast daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
   for(let [k,i] of Object.entries(bindings))g.uniform1i(g.getUniformLocation(p,k),i);
   return l
  }
@@ -764,14 +878,25 @@ function engine(cv,invalidate){
  g.texParameteri(A,g.TEXTURE_MAX_LEVEL,3);
  bind(7,A);
  g.texStorage3D(A,1,g.R16UI,256,1536,cap);
- const def=g.createFramebuffer(),post=g.createFramebuffer();
- let width=0,height=0;
- function resize(w,h){
-  if(width===w&&height===h)return;
-  cv.width=width=w;cv.height=height=h;
+ // Keep a stable output canvas, reuse the moving and still render targets.
+ const targets=new Map();
+ let width=0,height=0,def,post;
+ function resize(w,h,outW,outH){
+  if(cv.width!==outW||cv.height!==outH){cv.width=outW;cv.height=outH}
   g.viewport(0,0,w,h);
-  for(const slot of [3,4,5,8]){
+  if(width===w&&height===h)return;
+  width=w;height=h;
+  const key=w+'x'+h,slots=[3,4,5,8];
+  if(targets.has(key)){
+   const q=targets.get(key);targets.delete(key);targets.set(key,q);def=q.def;post=q.post;
+   for(const i of slots){gpu[i]=q.tex[i];g.activeTexture(g.TEXTURE0+i);g.bindTexture(T,gpu[i])}
+   return
+  }
+  def=g.createFramebuffer();post=g.createFramebuffer();
+  const tex={};
+  for(const slot of slots){
    const Z=slot==5;
+   gpu[slot]=tex[slot]=g.createTexture();
    bind(slot,T,slot==8?g.LINEAR:g.NEAREST);
    g.texImage2D(T,0,Z?g.DEPTH_COMPONENT24:g.RGBA8,w,h,0,Z?g.DEPTH_COMPONENT:g.RGBA,Z?g.UNSIGNED_INT:g.UNSIGNED_BYTE,null);
    g.bindFramebuffer(F,slot===8?post:def);
@@ -779,32 +904,61 @@ function engine(cv,invalidate){
   }
   g.bindFramebuffer(F,def);g.drawBuffers([C0,C0+1]);
   if(g.checkFramebufferStatus(F)!==g.FRAMEBUFFER_COMPLETE)throw Error('图形缓冲区错误');
+  targets.set(key,{def,post,tex});
+  while(targets.size>2){
+   const [k,q]=targets.entries().next().value;
+   for(const t of Object.values(q.tex))g.deleteTexture(t);
+   g.deleteFramebuffer(q.def);g.deleteFramebuffer(q.post);targets.delete(k)
+  }
  }
- let fullId=0,wanted=0,decoding=false;
- async function detail(index){
+ let fullId=0,wanted=0,fullSize=0,decoding=false,refineAt=0,refineTimer=0,asked=0,level='',retryAt=0;
+ // The preview is a separate encoding of the mounted picture. Only replace it with
+ // the same registered photograph. Defer large transfers until the gaze settles.
+ function detail(index,camera,height){
   const it=FLOOR.items[index-1];
-  if(!it||it.kind!=='art'||!FLOOR.high[it.k])return;
-  wanted=index;
-  if(fullId===index||decoding)return;
+  if(!it||it.kind!=='art'||!FLOOR.high[it.k]){
+   wanted=asked=0;clearTimeout(refineTimer);refineTimer=0;return
+  }
+  const d=Math.hypot(...camera.eye.map((v,i)=>it.pos[i]-v));
+  const span=height*Math.max(it.w,it.h)/Math.max(.01,2*d*camera.tan);
+  const target=span>865&&d<4.9&&flow.canRefine(it.k)&&!navigator.connection?.saveData;
+  if(wanted!==index){
+   wanted=index;retryAt=0;clearTimeout(refineTimer);refineTimer=0;refineAt=performance.now()+355;
+  }
+  if(!target){clearTimeout(refineTimer);refineTimer=0}
+  if(target&&!(index===fullId&&level==='original')){
+   if(!refineTimer)refineTimer=setTimeout(()=>{
+    refineTimer=0;if(wanted===index){asked=2;develop()}
+   },Math.max(0,refineAt-performance.now()))
+  }
+  if(index!==fullId){asked=1;develop()}
+ }
+ async function develop(){
+  const index=wanted,it=FLOOR.items[index-1];
+  if(!it||decoding||!asked||performance.now()<retryAt)return;
+  const mode=asked===2?'original':'art';asked=0;
+  if(index===fullId&&(mode==='art'||level==='original'))return;
   decoding=true;
   try{
-   const key='art'+it.k;
+   const key=mode+it.k;
    const raw=await bytes('works/'+key,key);
-   const maxSize=low?3968:Math.min(10240,g.getParameter(g.MAX_TEXTURE_SIZE));
-   const size=[2400,2400];
-   const f=Math.min(1,maxSize/Math.max(...size));
+   if(wanted!==index)return;
+   const size=MUSEUM.art.find(v=>v.id===it.k).shape;
+   const maxSize=Math.min(low?3600:5120,g.getParameter(g.MAX_TEXTURE_SIZE));
+   const f=mode==='original'?Math.min(1,maxSize/Math.max(...size),Math.sqrt((low?6400000:12500000)/(size[0]*size[1]))):1;
    const opts=f<1?{resizeWidth:Math.round(size[0]*f),resizeHeight:Math.round(size[1]*f),resizeQuality:'high'}:{};
    const bmp=await createImageBitmap(new Blob([raw],{type:'image/webp'}),opts);
-   if(index===wanted){
+   try{
+    if(index!==wanted)return;
     bind(10,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
     g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,bmp);
     g.generateMipmap(T);
-    if(an)g.texParameterf(T,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(low?2:8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    fullId=index;cv.dataset.high=it.k;invalidate();
-   }
-   bmp.close()
-  }catch(e){console.warn('画面细节未加载',e)}
-  finally{decoding=false;if(index!==wanted)detail(wanted)}
+    if(an)g.texParameterf(T,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(low?4:8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    fullId=index;level=mode;fullSize=[bmp.width,bmp.height];cv.dataset.high=it.k;cv.dataset.level=level;
+    cv.dataset.paper=fullSize.join('×');invalidate();
+   }finally{bmp.close()}
+  }catch(e){if(index===wanted)retryAt=performance.now()+12500;console.warn('画面细节未加载',e)}
+  finally{decoding=false;if(asked||wanted!==index)develop()}
  }
  bind(10);g.texImage2D(T,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([250,245,226,255]));
  async function atlas(id,data){
@@ -822,11 +976,12 @@ function engine(cv,invalidate){
  const plants=Object.keys(CAMPUS.models).filter(a=>a.startsWith('tree'));
  const exterior=Object.keys(CAMPUS.models).filter(a=>!a.startsWith('detail'));
  const slotIndex=(k)=>k.startsWith('detail')?'tree'+k.slice(6):k;
- async function outdoor(id){
-  if(loaded.has(id))return;
-  loaded.add(id);
-  const key=id.startsWith("mini")?id.slice(4):id;const m=id===key?CAMPUS.models[key]:LOW.trees[key],q=await get(id,'garden/'),w=m.leaf?13:16;
-  const {nv,nf,b,lo,span}=m;
+// Mesh decoding never touches the DOM. Binary lookup and presentation stay on the main thread.
+ async function unpackScene({input,id,nv,nf,b,w}){
+  const stream=new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const raw=new Uint8Array(await new Response(stream).arrayBuffer());
+  if(w){
+   const q=raw;
   const oldSize=nv*w;
   if(q.length!==oldSize+4*nf)throw Error('外景数据不完整 '+id);
   const vertices=new Uint8Array(nv*20),idx=new Uint32Array(nf);
@@ -836,7 +991,7 @@ function engine(cv,invalidate){
    vertices[v]=fields[0];vertices[v+1]=fields[1];vertices[v+2]=fields[2];vertices[v+3]=fields[3];vertices[v+4]=fields[4];vertices[v+5]=fields[5];
    vertices[v+6]=fields[6];vertices[v+7]=fields[7];vertices[v+8]=fields[8];vertices[v+9]=fields[9];
    vertices[v+10]=fields[10];vertices[v+11]=fields[11];vertices[v+12]=fields[12];
-   if(!m.leaf){
+   if(w===16){
     vertices[v+14]=fields[13];vertices[v+15]=fields[15]&15;
     vertices[v+16]=fields[14];vertices[v+17]=fields[15]>>4;
    }
@@ -844,6 +999,79 @@ function engine(cv,invalidate){
   for(let j=0,cur=0;j<nf;j++){
    let p=j+oldSize;idx[j]=cur+=q[p]|q[p+nf]<<8|q[p+2*nf]<<16|q[p+3*nf]<<24
   }
+
+
+   return {vertices,idx}
+  }
+  if(raw.length!==24*nv+4*nf)throw Error(id+' 网格长度不符');
+  const whole=new Uint8Array(raw.length),ofs=24*nv;
+  for(let j=0;j<24;j++){
+   let v=0,off=j*nv;
+   for(let i=j;i<ofs;i+=24)whole[i]=v+=raw[off++]
+  }
+  const faces=new Uint32Array(whole.buffer,ofs,nf);
+  for(let j=0,cur=0;j<nf;j++){
+   let p=ofs+j;
+   faces[j]=cur+=raw[p]|raw[p+nf]<<8|raw[p+2*nf]<<16|raw[p+3*nf]<<24;
+  }
+
+  // Index-only motion proxy. Never weld vertices or change the depth of a painting.
+  if(!b)return {whole};
+  const xyz=new Float32Array(whole.buffer,0,nv*6),alternate=new Uint32Array(nf);
+  const lod=[];let n=0;
+  for(const [start,length] of b){
+   const from=n;
+   for(let i=start;i<start+length;i+=3){
+    const j=faces[i]*6,k=faces[i+1]*6,l=faces[i+2]*6;
+    const x=xyz[k]-xyz[j],y=xyz[k+1]-xyz[j+1],z=xyz[k+2]-xyz[j+2],u=xyz[l]-xyz[j],v=xyz[l+1]-xyz[j+1],w=xyz[l+2]-xyz[j+2];
+    const a=y*w-z*v,c=z*u-x*w,d=x*v-y*u;
+    const area4=a*a+c*c+d*d,off=j*4;
+    // Small joint returns on the masonry are occluded by the main backing.
+    // Keep structural walls intact. Never thin the printed panels or their labels.
+    if((id==='g1'||id==='g2')&&whole[off+15]===0&&whole[off+16]===114&&whole[off+17]===110&&whole[off+18]===105&&area4<.000016)continue;
+    if(whole[off+19]||area4>5.76e-9||Math.max(x*x+y*y+z*z,u*u+v*v+w*w)>.012){
+     alternate[n++]=faces[i];alternate[n++]=faces[i+1];alternate[n++]=faces[i+2]
+    }
+   }
+   lod.push([from,n-from])
+  }
+  return {whole,lod,reduced:alternate.slice(0,n)}
+ }
+ function workerMain(){
+  self.onmessage=async e=>{
+   try{
+    const obj=await unpackScene(e.data);
+    self.postMessage(obj,Object.values(obj).filter(ArrayBuffer.isView).map(v=>v.buffer))
+   }catch(e){self.postMessage({error:String(e)})}
+  }
+ }
+ const work=[],queue=[];let workerURL;
+ try{
+  workerURL=URL.createObjectURL(new Blob([unpackScene.toString(),'\n(',workerMain.toString(),')()'],{type:'text/javascript'}));
+  for(let i=0;i<2;i++)work.push({w:new Worker(workerURL),job:null});
+ }catch{}
+ if(workerURL)URL.revokeObjectURL(workerURL);
+ function scheduleJobs(){
+  if(!work.length){for(const job of queue.splice(0))unpackScene(job.data).then(job.ok,job.fail);return}
+  for(const slot of work){
+   if(slot.job||!queue.length)continue;
+   const job=slot.job=queue.shift();
+   slot.w.onmessage=e=>{slot.job=null;if(e.data.error)job.fail(Error(e.data.error));else job.ok(e.data);scheduleJobs()};
+   slot.w.onerror=e=>{e.preventDefault();slot.w.terminate();work.splice(work.indexOf(slot),1);queue.unshift(job);scheduleJobs()};
+   // Keep a private copy until a successful decode so a failed worker can fall back safely.
+   slot.w.postMessage(job.data);
+  }
+ }
+ async function decoded(id,nv,nf,b=null,w=0){
+  const data={id,nv,nf,b,w,input:await binary(id)};
+  return new Promise((ok,fail)=>{queue.push({data,ok,fail});scheduleJobs()})
+ }
+ async function outdoor(id){
+  if(loaded.has(id))return;
+  loaded.add(id);
+  const key=id.startsWith("mini")?id.slice(4):id;const m=id===key?CAMPUS.models[key]:LOW.trees[key],w=m.leaf?13:16;
+  const {nv,nf,b,lo,span}=m;
+  const {vertices,idx}=await decoded(id,nv,nf,null,w);
   const vao=g.createVertexArray();g.bindVertexArray(vao);
   const vert=upload(g.ARRAY_BUFFER,vertices),tri=upload(g.ELEMENT_ARRAY_BUFFER,idx);
   [[3,g.UNSIGNED_SHORT,true,0],[3,g.BYTE,true,6],[1,g.UNSIGNED_BYTE,false,9],[3,g.UNSIGNED_BYTE,true,10],[2,g.UNSIGNED_SHORT,false,14]].forEach(([n,t,u,k],i)=>{
@@ -919,7 +1147,7 @@ function engine(cv,invalidate){
    }
   }
   for(const id of need){
-   if(loadingCount>=4)break;
+   if(loadingCount>=(quality?3:1))break;
    todo.add(id);loadingCount++;
    const plain=id.replace(/^mini/,'');
    (FLOOR.meshes[plain]?mesh(id):outdoor(id)).catch(e=>{console.warn('部分模型未加载',e);const hint=document.getElementById('toast');hint.textContent='部分模型未能下载，请检查资源连接后刷新';hint.hidden=false;}).finally(()=>{loadingCount--;invalidate()})
@@ -989,7 +1217,7 @@ function engine(cv,invalidate){
   }catch(e){console.error(e);bank[slot]=null;o.slot=-3}
   busy--;invalidate();
  }
- function update(eye,init=false){
+ function update(eye,init=false,moving=false){
   for(const o of centers){
    let [x,h,z]=o.p;o.d=(x-eye[0])**2+(z-eye[2])**2+(h-eye[1])**2;
    if((z>45.21)!==(eye[2]>45.21))o.d+=5;
@@ -999,7 +1227,7 @@ function engine(cv,invalidate){
   active=centers.filter(o=>o.slot>=0).slice(0,soft?3:5);
   if(!loading||init){
    for(const o of centers.slice(0,init?4:Math.min(cap-1,6))){
-    if(busy>=2&&!init)break;
+    if(busy>=(moving?1:2)&&!init)break;
     if(o.slot!==-1)continue;
     let i=bank.indexOf(null);
     if(i<0){
@@ -1014,24 +1242,9 @@ function engine(cv,invalidate){
  }
  function upload(target,b){const id=g.createBuffer();g.bindBuffer(target,id);g.bufferData(target,b,g.STATIC_DRAW);return id}
  async function mesh(id){
-  const key=id.startsWith("mini")?id.slice(4):id;const {nv,nf,b}=key===id?FLOOR.meshes[key]:LOW.meshes[key],raw=await get(id);
-  const lod=window.LODS?.[id];let reduced;
-  if(lod){
-   const s=await get('far'+id),size=s.length>>2;
-   reduced=new Uint32Array(size);
-   for(let i=0,v=0;i<size;i++)reduced[i]=v+=s[i]|s[i+size]<<8|s[i+2*size]<<16|s[i+3*size]<<24;
-  }
-  if(raw.length!==24*nv+4*nf)throw Error(id+' 网格长度不符');
-  const whole=new Uint8Array(raw.length),ofs=24*nv;
-  for(let j=0;j<24;j++){
-   let v=0,off=j*nv;
-   for(let i=j;i<ofs;i+=24)whole[i]=v+=raw[off++]
-  }
-  const faces=new Uint32Array(whole.buffer,ofs,nf);
-  for(let j=0,cur=0;j<nf;j++){
-   let p=ofs+j;
-   faces[j]=cur+=raw[p]|raw[p+nf]<<8|raw[p+2*nf]<<16|raw[p+3*nf]<<24;
-  }
+  const key=id.startsWith("mini")?id.slice(4):id;const {nv,nf,b}=key===id?FLOOR.meshes[key]:LOW.meshes[key];const compact=['g1','g2','g4','g8','g9','g13','g6','g7'].includes(key);
+  const {whole,lod,reduced}=await decoded(id,nv,nf,compact?b:null);
+  const ofs=24*nv,faces=new Uint32Array(whole.buffer,ofs,nf);
   const vao=g.createVertexArray();g.bindVertexArray(vao);
   const source=SYS.parts[id];let bounds=b;
   if(source){
@@ -1079,10 +1292,37 @@ function engine(cv,invalidate){
   g.uniform3fv(p.eye,eye);g.uniform3fv(p.fw,forward);g.uniform3fv(p.rt,right);g.uniform3fv(p.up,up);g.uniform2f(p.tang,x,y);
  }
  let lastActor=0,lastPick=-1,prev=-10;
- function draw(camera,w,h,pickNow,quality){
-  resize(w,h);
+  // Fetch the previous reticle sample only once its GPU fence has signalled.
+ const pbo=g.createBuffer(),pack=g.PIXEL_PACK_BUFFER,pixel=new Uint8Array(4);
+ g.bindBuffer(pack,pbo);g.bufferData(pack,4,g.STREAM_READ);g.bindBuffer(pack,null);
+ let fence=null;
+ function reticle(w,h,pickNow,quality){
+  let fresh=false;
+  if(fence){
+   const status=g.clientWaitSync(fence,0,0);
+   if(status!==g.TIMEOUT_EXPIRED){
+    if(status!==g.WAIT_FAILED){
+     g.bindBuffer(pack,pbo);g.getBufferSubData(pack,0,pixel);g.bindBuffer(pack,null);fresh=!quality
+    }
+    g.deleteSync(fence);fence=null
+   }
+  }
+  if(pickNow&&(quality||!fence)){
+   g.readBuffer(C0+1);
+   if(quality){g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,pixel);fresh=true}
+   else{
+    g.bindBuffer(pack,pbo);g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,0);
+    fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.bindBuffer(pack,null)
+   }
+   g.readBuffer(C0)
+  }
+  if(fresh){lastPick=pixel[2];lastActor=pixel[3]}
+  return fresh
+ }
+ function draw(camera,w,h,pickNow,quality,outW=w,outH=h,fast=0){
+  resize(w,h,outW,outH);
   const {eye,yaw,pitch,tan}=camera;
-  const near=update(eye);streaming(eye,quality);
+  const near=update(eye,false,!quality);streaming(eye,quality);
   const c=Math.cos(yaw),s=Math.sin(yaw),l=Math.cos(pitch),u=Math.sin(pitch);
   const fw=[s*l,u,-c*l],rt=[c,0,s],up=[-s*u,l,c*u],tx=tan*w/h,ty=tan;
   let count=0;
@@ -1106,13 +1346,14 @@ function engine(cv,invalidate){
   g.uniform4fv(geom.crop,fullId?FLOOR.high[FLOOR.items[fullId-1].k].slice(1):[0,0,1,1]);
   g.uniform3f(geom.origin,0,0,0);g.uniform3f(geom.span,1,1,1);
   for(const o of objects){
-   if(o.id.startsWith("mini")&&travel.has(o.id.slice(4)))continue;
+   if(o.id.startsWith("mini")&&travel.has(o.id.slice(4))&&!(fast&&o.id.startsWith('minik')))continue;
+   if(fast&&o.id.startsWith('k')&&travel.has('mini'+o.id))continue;
    g.bindVertexArray(o.vao);
    let start=-1,end=0,which=null;
    for(let i=0;i<o.b.length;i++){
     const a=o.b[i];if(!visible(a))continue;
     let dist=Math.max(0,eye[2]-a[7],a[4]-eye[2],eye[0]-a[5],a[2]-eye[0]);
-    const reduce=!!o.far&&((soft||low)&&!quality&&dist>(soft?.95:5.8)||o.id[0]==='k'&&dist>10);
+    const reduce=!!o.far&&fast>0&&(dist>(fast===2?1.75:9.5)||fast===2&&o.id==='g9'&&dist>.6);
     const range=reduce?o.lod[i]:a;const src=reduce?o.far:o.original;
     if(!range[1])continue;
     if(start>=0&&(end!==range[0]||src!==which)){g.drawElements(g.TRIANGLES,end-start,g.UNSIGNED_INT,start*4);start=-1}
@@ -1124,23 +1365,27 @@ function engine(cv,invalidate){
   count+=drawYard(eye,visible,quality);
   g.bindVertexArray(null);g.disable(g.DEPTH_TEST);
   glassPass(eye,fw,rt,up,tx,ty,true);
-  if(pickNow){
-   const b=new Uint8Array(4);
-   g.readBuffer(C0+1);g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,b);
-   g.readBuffer(C0);lastPick=b[2];lastActor=b[3];if(quality)detail(lastPick)
-  }
+  const fresh=reticle(w,h,pickNow,quality);
+  if(fresh&&quality)detail(lastPick,camera,h);
+  if(!quality&&(refineTimer||fresh&&lastPick!==wanted)){clearTimeout(refineTimer);refineTimer=0;if(fresh&&lastPick!==wanted)wanted=asked=0}
   g.bindFramebuffer(F,post);
   uniforms(shade,eye,fw,rt,up,tx,ty);
-  lightUniforms();g.uniform2f(shade.px,1/w,1/h);g.uniform1f(shade.picked,0);
-  const probes=active.filter(a=>a.slot>=0);
+  lightUniforms();g.uniform1i(shade.fast,fast);g.uniform2f(shade.px,1/w,1/h);g.uniform1f(shade.picked,0);
+  const probes=active.filter(a=>a.slot>=0).slice(0,fast>1?1:fast?3:5);
   g.uniform1i(shade.views,probes.length);
   if(probes.length)g.uniform4fv(shade['probe[0]'],probes.flatMap(o=>[...o.p,o.slot]));
   g.drawArrays(g.TRIANGLES,0,3);
   if(!room.state.drawing)glassPass(eye,fw,rt,up,tx,ty,false);
-  g.bindFramebuffer(F,null);g.useProgram(aa.id);
-  g.uniform2f(aa.px,1/w,1/h);g.drawArrays(g.TRIANGLES,0,3);
+  g.bindFramebuffer(F,null);g.viewport(0,0,outW,outH);
+  if(soft&&fast===2){
+   g.bindFramebuffer(g.READ_FRAMEBUFFER,post);
+   g.blitFramebuffer(0,0,w,h,0,0,outW,outH,g.COLOR_BUFFER_BIT,g.LINEAR);
+   g.bindFramebuffer(g.READ_FRAMEBUFFER,null);
+  }else{
+   g.useProgram(aa.id);g.uniform2f(aa.px,1/w,1/h);g.drawArrays(g.TRIANGLES,0,3);
+  }
   cv.dataset.faces=count/3;
-  return {near,actor:lastActor,id:lastPick,faces:count/3,probes:probes.length}
+  return {near,fresh,actor:lastActor,id:lastPick,faces:count/3,probes:probes.length}
  }
  function at(u,v){
   const b=new Uint8Array(4);
@@ -1148,7 +1393,7 @@ function engine(cv,invalidate){
   g.readPixels(Math.min(width-1,Math.max(0,Math.floor(width*u))),Math.min(height-1,Math.max(0,Math.floor(height*(1-v)))),1,1,g.RGBA,g.UNSIGNED_BYTE,b);
   g.readBuffer(C0);g.bindFramebuffer(g.READ_FRAMEBUFFER,null);return b[3]
  }
- return {draw,at,start,display,soft,low,gl:g,travel,scenery}
+ return {draw,at,start,display,soft,low,gl:g,travel,scenery,work}
 }
 window.makeWalk=engine;
 })();
@@ -1201,7 +1446,7 @@ const cv=$('#scene'),panel=$('#panel'),body=$('#content'),plan=MUSEUM.plan,point
 const names=['门廊','序厅','报告席','中厅','书案区','尽端展区','门前回廊','内院球台','绿岛树阵'],jumps=['entry','intro','forum','gourd','westpass','poem','arcade','garden','island'],previews=['enter','greeting','forum','paper','study','finale','twin','colonnade','pan'];
 const area=d=>d>45.06?0:d>40.9?1:d>26?2:d>17.68?3:d>7.12?4:5;
 const camera={eye:[3.57,1.53,49.36],yaw:.043,pitch:.036,tan:.62};
-let motor,ready=false,dirty=true,wasMoving=false,lastTime=0,lastMove=0,lastPick=0,force=false,live=null,phase=0,speedX=0,speedZ=0,viewHeight=1.53,zoom=1,focus=false,still=false,quality=0,soft=false;
+let motor,ready=false,dirty=true,wasMoving=false,lastTime=0,lastMove=0,lastPick=0,force=false,live=null,phase=0,speedX=0,speedZ=0,viewHeight=1.53,zoom=1,focus=false,still=true,quality=0,soft=false;
 let keys=new Set(),stick=[0,0],drag=null,touch=false,scale=1,zone=-1,mode='',ret=null,cur=null,cat='art',query='',fromGallery=false,toastTimer,lastHover=-1,localId='entry',lock=false;
 const touchable=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let visited=new Set(),collected=new Set();
@@ -1249,6 +1494,49 @@ function torchStatus(){
  bar.innerHTML='<button title="关闭随身灯 B" aria-label="关闭随身灯">'+icon('bulb')+'随身灯 '+S.torch+'% '+icon('x')+'</button>';
  bar.onclick=()=>{toggleTorch();if(!desk.hidden)paintDesk(true)}
 }
+let cacheTimer=0,confirmClear=false;
+function reportCache(){
+ const node=$('#localData');if(!node)return;
+ const s=sceneCache.stats();
+ node.innerHTML=[['缓存状态',s.mode],['本机已存',s.saved+' · '+s.entries+' 项'],['本次复用',s.found+' · '+s.hits+' 项'],['正在写入',s.writing+' 项'],['保留方式',s.sticky?'持久存储':'由浏览器管理']].map(([a,b])=>row(a,'<b>'+b+'</b>')).join('')
+}
+window.addEventListener('cachechange',()=>{if(!desk.hidden&&tab==='cache'&&!cacheTimer)cacheTimer=setTimeout(()=>{cacheTimer=0;reportCache()},160)});
+async function cacheAction(what){
+ try{
+  if(what==='keep'){
+   const ok=await sceneCache.persist();
+   toast(ok?'浏览器已允许持久存储':'未获持久存储许可，仍可使用普通缓存')
+  }else if(what==='clear'){
+   if(!confirmClear){confirmClear=true;paintDesk(true);return}
+   const ok=await sceneCache.clear();
+   toast(ok?'已清除展馆的本地场景缓存':'当前浏览器未启用缓存')
+  }
+ }catch{toast('未能完成缓存操作')}
+ confirmClear=false;if(!desk.hidden)paintDesk(true)
+}
+// Use object URLs only for the lifetime of the visible image. Originals and thumbnails
+// follow the same verified, encrypted path as geometry, not a second plain HTTP cache.
+async function localPicture(img,k){
+ try{
+  const data=await binary(k);
+  if(!img.isConnected)return;
+  const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
+  const release=()=>URL.revokeObjectURL(url);
+  img.addEventListener('load',release,{once:true});img.addEventListener('error',release,{once:true});img.src=url
+ }catch{img.onerror?.(new Event('error'))}
+}
+let thumbs;
+function watchGallery(){
+ thumbs?.disconnect();
+ const nodes=document.querySelectorAll('.wall img[data-art]');
+ if(!window.IntersectionObserver){for(const pic of nodes)localPicture(pic,pic.dataset.art);return}
+ thumbs=new IntersectionObserver(rows=>{
+  for(const entry of rows)if(entry.isIntersecting){
+   const pic=entry.target;thumbs.unobserve(pic);localPicture(pic,pic.dataset.art)
+  }
+ },{root:body,rootMargin:'170px'});
+ for(const pic of nodes)thumbs.observe(pic)
+}
 function paintDesk(preserve=false){
  const scroll=preserve?$('.well')?.scrollTop||0:0,li=lights[chosen],g=li[1];
  let section='';
@@ -1272,15 +1560,19 @@ function paintDesk(preserve=false){
    device(3,row(select('fan','选择空调',options(S.ac.map((_,i)=>i),fanIdx,i=>'空调 '+two(i+1))),act('allfans','同步六台'))+'<div class="segments">'+['收起','定向','扫风'].map((v,i)=>act('fan.'+i,v,S.ac[fanIdx]===i)).join('')+'</div>')+
    device(4,row(flip('tv',S.tv,'展厅屏幕开关'),select('slide','屏幕画作',options(shows.map(a=>a.id),S.slide,i=>art(i).title)))+'<div class="segments">'+act('slide.-1','上一幅')+act('autoplay',slideAuto?'停止轮播':'轮播',slideAuto)+act('slide.1','下一幅')+'</div>')+
    '<p>交互根据场景中可见的机构模拟。图录里的画作也能投到展厅屏幕上。</p>';
+ }else if(tab==='cache'){
+  section=split('场景缓存','<small>AES-GCM 256</small>')+'<div class="telemetry" id="localData"></div><p>已访问的模型、画作和光照会分块加密，保存在这个浏览器中。再次进入时，只读取缺少或更新过的资源。加载进度也包含从本机读取的部分。</p><hr>'+
+  '<div class="segments">'+act('cache.keep',sceneCache.stats().sticky?'已持久保存':'申请持久保存',sceneCache.stats().sticky)+act('cache.clear',confirmClear?'确认清除':'清除缓存')+(confirmClear?act('cache.cancel','取消'):'')+'</div>'+
+  '<p>清除只移除本机的展馆资源，下次访问会重新加载。隐私模式、清理站点数据或存储空间不足都可能让缓存失效。首页仍需访问网络。</p><p>缓存密钥由浏览器保存。加密保护本地文件，浏览器显示时仍会解密。</p>';
  }else{
   section=split('渲染视图','<small>WEBGL 2</small>')+'<div class="segments">'+act('draw.0','实景',!S.drawing)+act('draw.1','结构视图',S.drawing)+'</div><p>结构视图会勾勒模型边缘，以琥珀色标出可交互部件。网格间距约 0.5 米。</p>'+
   split('画面精度','')+'<div class="segments">'+['自动','流畅','精细'].map((v,i)=>act('quality.'+i,v,i===quality)).join('')+'</div>'+
   row('行走起伏',flip('steady',!still,'行走起伏'))+
-  '<hr>'+split('区域模型','<small>09</small>')+'<section id="sectors">'+coverage()+'</section><p>点选可前往。基础表示部分模型仍用轻量版，精细表示该区主要模型已载入精细版。</p><hr>'+split('实时渲染','<small>LIVE</small>')+'<div class="telemetry" id="telemetry"></div><p>三角面数按本帧送入渲染器的几何统计。资源大小包含从浏览器缓存读取的场景数据。</p>';
+  '<hr>'+split('区域模型','<small>09</small>')+'<section id="sectors">'+coverage()+'</section><p>点选可前往。基础表示部分模型仍用轻量版，精细表示该区主要模型已载入精细版。</p><hr>'+split('实时渲染','<small>LIVE</small>')+'<div class="telemetry" id="telemetry"></div><p>'+(soft?'浏览器正在用软件绘制。建议开启硬件加速并重启浏览器。':'')+'三角面数按本帧送入渲染器的几何统计。资源大小包含从浏览器缓存读取的场景数据。</p>';
  }
  desk.innerHTML='<header><span><i></i>场景控制</span><span>'+act('reset','重置场景')+act('close',icon('x'),false,'关闭控制面板')+'</span></header>'+
-  '<div class="tabs">'+[['light','bulb','灯光'],['hardware','sliders','设备'],['analysis','cube','渲染']].map(([k,i,name])=>act('tab.'+k,icon(i)+name,tab===k)).join('')+'</div><div class="well">'+section+'</div>';
- $('.well').scrollTop=scroll;desk.querySelectorAll('input').forEach(rangePaint);telemetry()
+  '<div class="tabs">'+[['light','bulb','灯光'],['hardware','sliders','设备'],['analysis','cube','渲染'],['cache','disks','缓存']].map(([k,i,name])=>act('tab.'+k,icon(i)+name,tab===k)).join('')+'</div><div class="well">'+section+'</div>';
+ $('.well').scrollTop=scroll;desk.querySelectorAll('input').forEach(rangePaint);telemetry();reportCache()
 }
 function rangePaint(el){
  const [type,index]=el.dataset.range.split('.');
@@ -1316,7 +1608,7 @@ function telemetry(){
   const section=$('#sectors'),html=coverage();
   if(section.dataset.prev!==html){section.innerHTML=html;section.dataset.prev=html}
  }
- if(t)t.innerHTML=[['当前区域',names[zone]||'门廊'],['可见三角面',Number(cv.dataset.faces||0).toLocaleString()],['渲染分辨率',cv.width+' × '+cv.height],['场景资源',flow.stats()],['光照采样',cv.dataset.samples||'0'],['点亮灯具',room.response.filter(x=>x>.002).length+' / '+lights.length],['视点高度',camera.eye[1].toFixed(2)+' m'],['垂直视角',Math.round(2*Math.atan(camera.tan)/R)+'°']].map(([k,v])=>row(k,'<b>'+v+'</b>')).join('');
+ if(t)t.innerHTML=[['当前区域',names[zone]||'门廊'],['可见三角面',Number(cv.dataset.faces||0).toLocaleString()],['渲染分辨率',cv.width+' × '+cv.height],['渲染方式',soft?'软件渲染':'WebGL 2'],['最近移动帧率',movingFPS?movingFPS+' FPS':'移动后显示'],['场景资源',flow.stats()],['光照采样',cv.dataset.samples||'0'],['点亮灯具',room.response.filter(x=>x>.002).length+' / '+lights.length],['视点高度',camera.eye[1].toFixed(2)+' m'],['垂直视角',Math.round(2*Math.atan(camera.tan)/R)+'°']].map(([k,v])=>row(k,'<b>'+v+'</b>')).join('');
 }
 desk.oninput=e=>{
  const el=e.target;if(!el.dataset.range)return;
@@ -1376,7 +1668,7 @@ function lamp(i){
  S.preset='';
 }
 function resetSetting(){
- Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=false;quality=0;window.allowLeaves=false;
+ Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=true;quality=0;window.allowLeaves=false;
  motor.display('');perLamp=false;torchLevel=85;torchStatus();toast('已恢复初始灯光、设备和画质')
 }
 desk.onclick=e=>{
@@ -1384,7 +1676,8 @@ desk.onclick=e=>{
  const [k,v]=b.dataset.ui.split('.'),n=+v;
  switch(k){
  case 'close':showDesk(false);return;
- case 'tab':tab=v;break;
+ case 'tab':tab=v;confirmClear=false;break;
+ case 'cache':cacheAction(v);return;
  case 'sector':jump(jumps[n]);showDesk(false);return;
  case 'locate':seePart(n);return;
  case 'preset':S.env=room.controls[v].slice();S.preset=v;S.watts.fill(100);break;
@@ -1508,7 +1801,7 @@ function free(x,z){
 }
 function relocate(x,z,h,y,p){
  stop();[x,z]=free(x,z);
- viewHeight=h;camera.eye=[x,h+altitude(x,z),z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume()
+ viewHeight=h;camBase=h+altitude(x,z);lift=vertical=queued=landed=0;camera.eye=[x,camBase,z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume()
 }
 function jump(k){
  if(k==='entry')return relocate(3.57,49.36,1.53,.043,.036);
@@ -1529,7 +1822,11 @@ function face(t){
  }
  [x,z]=free(x,z);
  relocate(x,z,y,Math.atan2(a-x,z-b),Math.atan2(h-y,Math.hypot(a-x,b-z)));
- if(t.kind==='label'||t.kind==='seat')zoom=1.75
+ if(t.kind==='label'||t.kind==='seat')zoom=1.75;
+ if(t.kind==='art'&&t.k==='P6b1'){
+  const dist=Math.hypot(a-x,b-z,h-y),aspect=innerWidth/innerHeight;
+  zoom=lim(Math.min(aspect*.88/t.w,.81/t.h)*2*dist*(aspect<1?.82:.615),.82,3)
+ }
 }
 function mapDraw(canvas,small){
  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,[x,H,z]=camera.eye,angle=camera.yaw;
@@ -1631,6 +1928,7 @@ function setTarget(t){
  if(t===live)return;live=t;
  $('#aim').classList.toggle('found',!!t);$('#target').hidden=!t;
  $('#target').classList.toggle('deviceAim',t?.kind==='device');
+ $('#target').classList.toggle('artAim',t?.kind==='art');
  $('#target use').setAttribute('href',t?.kind==='device'?'#sliders':'#zoom');
  $('#target span').textContent=t?.kind==='device'?t.name:t?'细看  '+title(t):''
 }
@@ -1668,10 +1966,55 @@ function crouch(){viewHeight=viewHeight<1.08?1.58:.69;dirty=true;$('#touchBtns b
 function rotate(dx,dy,f=.0025){
  camera.yaw+=dx*f/Math.pow(zoom,.75);camera.pitch=lim(camera.pitch-dy*f/Math.pow(zoom,.75),-1.542,1.542);dirty=true;lastMove=performance.now()
 }
+// Camera base follows the floor. Ballistic displacement is integrated separately.
+let lift=0,vertical=0,queued=0,landed=0,camBase=1.53,frameEMA=16.67,frameN=0;
+let lastHUD=0,controlsRead=0,profile=0,startFrames=0,frameTotal=0,movingFPS=0;
+function leap(){
+ if(!ready||mode||viewHeight>2.75)return;
+ if(lift<=0||vertical<-.9&&lift<.23){queued=.125;dirty=true}
+}
+function airborne(dt){
+ if(lift===0&&queued>0){vertical=3.04;queued=0}
+ queued=Math.max(0,queued-dt);
+ if(!vertical&&!lift)return false;
+ lift+=vertical*dt-4.905*dt*dt;vertical-=9.81*dt;
+ const maxRise=Math.max(0,2.94-viewHeight);
+ if(lift>maxRise){lift=maxRise;vertical=Math.min(0,vertical)}
+ if(lift<=0){lift=vertical=0;landed=still?0:.115}
+ return true
+}
+function cadence(ms){
+ if(ms>0&&ms<400){
+  frameEMA+=(Math.min(ms,95)-frameEMA)*.12;
+  if(++frameN>=28){
+   // Hysteresis avoids switching motion resolutions on isolated slow frames.
+   if(frameEMA>33&&profile<2)profile++;else if(frameEMA<20&&profile>0)profile--;
+   frameN=0
+  }
+ }
+ startFrames++;frameTotal+=ms;
+ if(frameTotal>=550){movingFPS=Math.round(startFrames*1000/frameTotal);startFrames=frameTotal=0}
+}
+function remember(){
+ if(!ready)return;
+ try{sessionStorage.setItem('hmz.pose.2',JSON.stringify([location.hash,camera.eye[0],camera.eye[2],viewHeight,camera.yaw,camera.pitch,zoom]))}catch{}
+}
+function rejoin(){
+ if(performance.getEntriesByType('navigation')[0]?.type!=='reload')return false;
+ try{
+  const [route,x,z,h,y,p,m]=JSON.parse(sessionStorage.getItem('hmz.pose.2')||'[]');
+  if(location.hash!==route||![x,z,h,y,p,m].every(Number.isFinite)||!valid(x,z))return false;
+  relocate(x,z,lim(h,.24,3.01),y,lim(p,-1.542,1.542));zoom=lim(m,.82,5);
+  return true
+ }catch{return false}
+}
+addEventListener('pagehide',remember);
 function frame(now){
  requestAnimationFrame(frame);
  if(!ready||mode||document.hidden){lastTime=now;return}
- let dt=lim((now-lastTime)/1000,.001,.15);lastTime=now;
+ const rawMS=now-lastTime;
+ if(wasMoving)cadence(rawMS);
+ let dt=lim(rawMS/1000,.001,soft?.118:.06);lastTime=now;
  const k=key=>+keys.has(key), forward=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')-stick[1],side=k('KeyD')-k('KeyA')+stick[0];
  const turn=k('ArrowRight')-k('ArrowLeft'),tilt=k('KeyR')-k('KeyV');
  if(turn||tilt)rotate(turn,-tilt,1.64*dt);
@@ -1686,25 +2029,41 @@ function frame(now){
  if(speed>0)for(let i=0;i<steps;i++)[x,z]=step(x,z,dt*speedX/steps,dt*speedZ/steps);
  phase+=dt*speed*4.7;
  const goal=altitude(x,z)+viewHeight+(still?0:.009*Math.sin(phase*2)*Math.min(speed,2));
- h+=(goal-h)*(1-Math.exp(-dt*14));
+ const flight=airborne(dt);
+ camBase+=(goal-camBase)*(1-Math.exp(-dt*14));
+ landed=Math.max(0,landed-dt);h=camBase+lift-.017*Math.sin(pi*landed/.115);
  const want=(innerWidth<innerHeight?.82:.615)/(focus?Math.max(zoom,2.25):zoom);
  camera.tan+=(want-camera.tan)*(1-Math.exp(-dt*16));
- const moving=speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(h-goal)>.00045;
+ const moving=flight||landed>0||speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(camBase-goal)>.00045;
  [x,z]=clearSwing(x,z);camera.eye=[x,h,z];
  roomFrame(dt);
  if(moving){lastMove=now;dirty=true}
- const active=now-lastMove<220;
- if(wasMoving!==active){dirty=true;force=true;wasMoving=active}
+ const active=now-lastMove<315;
+ if(wasMoving!==active){dirty=true;force=true;wasMoving=active;frameN=0;startFrames=frameTotal=0;if(!active)remember()}
  if(!dirty&&!force)return;
  const pick=force||(!active&&now-lastPick>200)||now-lastPick>(soft?310:138);
  render(pick,active);if(pick)lastPick=now;
 }
 function render(pick,active){
  const w=innerWidth,h=innerHeight;
- const cap=soft?(active?256000:quality===2?2200000:1140000):quality===1?960000:quality===2?6500000:active?2073600:3540000;
- const sc=Math.min(Math.max(devicePixelRatio,active?1:1.28),Math.sqrt(cap/w/h));
- const q=motor.draw(camera,Math.round(w*sc),Math.round(h*sc),pick,!active);localId=q.near;
- if(pick)detect(q.id,q.actor);hud();cv.dataset.samples=q.probes;if(!desk.hidden)telemetry();dirty=false;force=false;cv.dataset.view=localId;
+ const cap=soft?(quality===1?520000:quality===2?1650000:960000):quality===1?1024000:quality===2?5800000:motor.low?1640000:3300000;
+ const speedMode=soft||quality===1||profile===2?2:profile===1||motor.low?1:0;
+ const movingCap=soft?151000:quality===1?572000:speedMode===2?640000:speedMode===1?963000:quality===2?2240000:1660000;
+ const full=Math.min(Math.max(devicePixelRatio,1.14),Math.sqrt(cap/w/h));
+ const sc=active?Math.min(full,Math.sqrt(movingCap/w/h)):full;
+ const q=motor.draw(camera,Math.max(1,Math.round(w*sc)),Math.max(1,Math.round(h*sc)),pick,!active,
+  Math.max(1,Math.round(w*full)),Math.max(1,Math.round(h*full)),active?(speedMode===2?2:1):0);localId=q.near;
+ if(q.fresh)detect(q.id,q.actor);
+ if(live?.kind==='art'){
+  const info=$('#artSignal'),full=cv.dataset.high===live.k&&cv.dataset.level==='original';
+  const label=full?cv.dataset.paper:'预览';
+  if(info.textContent!==label){info.textContent=label;info.classList.toggle('loaded',full)}
+ }
+ const time=performance.now();
+ if(!active||time-lastHUD>48||zone<0){hud();lastHUD=time}
+ cv.dataset.samples=q.probes;
+ if(!desk.hidden&&(!active||time-controlsRead>250)){telemetry();controlsRead=time}
+ dirty=false;force=false;cv.dataset.view=localId;
 }
 function inspect(){if(!ready||mode)return;render(true,false);if(live?.kind==='device')operate(live.index);else if(live)reader(live);else toast('请对准展品、门窗、灯具或屏幕后按 E')}
 function lockMouse(){
@@ -1783,17 +2142,17 @@ function map(){
   if(i!==-1)jump(jumps[i]);else {const [a,b]=free(x,z);if(Math.hypot(x-a,z-b)>2.08){body.querySelector('h2').textContent='请选择可通行的浅色区域';return}relocate(a,b,1.59,camera.yaw,0)}
  }
 }
-function thumb(a){if(!PORTABLE&&a.kind!=='art')return assetURL('small'+a.kind+a.k);return assetURL(a.kind==='art'?'mini'+a.k:a.kind==='seat'?'card'+a.k:a.kind==='label'?'label'+a.k:'stone'+two(+a.k[1]+1))}
+function thumb(a){return a.kind==='art'?'mini'+a.k:'small'+a.kind+a.k}
 let scroll=0;
 function gallery(keep=false){
  if(!keep){scroll=0;query=''}
  open('gallery','馆藏与细节','<div class="inner"><div class="choice">'+Object.keys(labelNames).map(k=>button('cat.'+k,labelNames[k]+'　'+items.filter(a=>a.kind===k).length,cat===k?'active':'')).join('')+'<input placeholder="搜索名称、编号或展区" aria-label="检索图录" value="'+esc(query)+'"></div><div class="wall"></div></div>');
  function list(){
-  $('.wall').innerHTML=subset().map(a=>button('read.'+a.kind+'.'+a.k,'<div class="mat"><img loading="lazy" decoding="async" src="'+thumb(a)+'" alt=""></div><small>'+names[area(a.pos[2])]+'　/　'+a.k+(collected.has(code(a))?'　· 已阅':'')+'</small><span>'+esc(title(a))+'</span>')).join('')||'<p class="text">没有匹配的条目</p>'
+  $('.wall').innerHTML=subset().map(a=>button('read.'+a.kind+'.'+a.k,'<div class="mat"><img decoding="async" data-art="'+thumb(a)+'" alt=""></div><small>'+names[area(a.pos[2])]+'　/　'+a.k+(collected.has(code(a))?'　· 已阅':'')+'</small><span>'+esc(title(a))+'</span>')).join('')||'<p class="text">没有匹配的条目</p>';watchGallery()
  }
  list();$('.choice input').oninput=e=>{query=e.target.value.trim();list()};body.scrollTop=scroll
 }
-let scalePhoto;
+let scalePhoto,nativePhoto;
 function reader(o,idx=0){
  if(!o)return;
  if(mode==='gallery'){fromGallery=true;scroll=body.scrollTop}
@@ -1801,9 +2160,11 @@ function reader(o,idx=0){
  cur=o;collected.add(code(o));store();
  let k=o.k,url='',note='',options=[],more='',num=items.indexOf(o),zoneTxt=names[area(o.pos[2])];
  if(o.kind==='art'){
-  const r=art(k);note=r.note||r.basis;options.push(['作品全貌','art'+k],['带框细看','frame'+k]);
+  const r=art(k);note=r.note||r.basis;const usePlate=!PORTABLE&&flow.canRefine(k)&&!navigator.connection?.saveData;
+  options.push(['作品全貌',(usePlate?'original':'art')+k],['带框细看','frame'+k]);
   for(const l of SLIPS.filter(q=>q.key===k||q.key===k+'_2'))options.push([l.key===k?'作品展签':'另一张展签','label'+l.key]);
-  if(!PORTABLE)options.push(['原尺寸图','original'+k]);
+  if(!PORTABLE&&!usePlate)options.push(['原尺寸图 · '+flow.size('original'+k),'original'+k]);
+  if(k==='P6b1')note='下方题记起首可辨「紫藤一名」。现场角签印有《梅石图》，暂用画面内容作检索名。未找到可核实为同一幅的官方扫描件。';
  }else if(o.kind==='label'){
   const l=slip(k);
   note=[l.status,l.kind,l.dimensions,l.year].filter(Boolean).join('　')+'。'+(l.note||'');
@@ -1818,13 +2179,40 @@ function reader(o,idx=0){
   options=[['复排版','card'+k],['椅背近景','back'+k]];
 
  }
- const [label,src]=options[idx];const readyTitle=title(o);
- open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><small id="photoStat">读取高清图…</small><img id="photo" alt="'+esc(readyTitle)+'">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div><p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+(o.kind==='art'&&shows.some(s=>s.id===k)?button('cast','投到展厅屏幕'):'')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
+ if(idx>=options.length)idx=0;
+ const [label,src]=options[idx],readyTitle=title(o);
+ const plate=o.kind==='art',source=plate?(['L06','I00b','I05b','P4f2','P5b2','P6a1'].includes(k)?'现场影像与公开图版配准':k==='P6b1'?'现场多帧合成':'现场影像重建'):'';
+ const byline=plate?'<div class="plateInfo"><div>'+source+'</div><div>画面底图　'+art(k).shape.join(' × ')+' px</div><div id="plateLevel">读取中…</div></div>':'';
+ open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><small id="photoStat">载入图像…</small><img id="photo" alt="'+esc(readyTitle)+'">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('native','1∶1')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div>'+byline+'<p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+(o.kind==='art'&&shows.some(s=>s.id===k)?button('cast','投到展厅屏幕'):'')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
  const box=$('.viewer'),img=$('#photo');let scale=1,x=0,y=0;let touches=new Map();
  function fix(){const X=Math.max(0,(img.clientWidth*scale-box.clientWidth*.86)/2),Y=Math.max(0,(img.clientHeight*scale-box.clientHeight*.8)/2);x=lim(x,-X,X);y=lim(y,-Y,Y);img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'}
  scalePhoto=(s,dx=0,dy=0)=>{const sc=s?lim(scale*s,1,22):1;x=dx+(x-dx)*sc/scale;y=dy+(y-dy)*sc/scale;scale=sc;fix()};
  const photoStat=$('#photoStat');
- img.onload=()=>{if(img.isConnected){photoStat.hidden=true;fix()}};img.onerror=()=>{if(img.isConnected)photoStat.textContent='图片未载入，请切换视图或重新打开'};img.src=assetURL(src);
+ let showing=src,available=false,atNative=false;
+ nativePhoto=()=>{
+  if(!available){atNative=true;return}
+  const ratio=img.naturalWidth/(Math.max(1,img.clientWidth)*Math.max(.5,devicePixelRatio));
+  x=y=0;scale=lim(ratio,.2,28);fix()
+ };
+ img.onload=()=>{
+  if(!img.isConnected)return;
+  available=true;photoStat.hidden=true;fix();
+  if(atNative)nativePhoto();
+  const badge=$('#plateLevel');
+  if(badge){
+   const title=showing.startsWith('original')?'底图':showing.startsWith('art')?'预览':showing.startsWith('label')?'展签':'装裱';
+   badge.textContent='正在看　'+title+' · '+img.naturalWidth+' × '+img.naturalHeight+' px';
+   if(showing===('art'+k)&&showing!==src)badge.textContent+='（暂用预览）'
+  }
+ };
+ img.onerror=()=>{
+  if(!img.isConnected)return;
+  if(showing.startsWith('original')){
+   showing='art'+k;photoStat.textContent='底图暂不可用，读取预览…';localPicture(img,showing);return
+  }
+  photoStat.textContent='图片未载入，请切换视图或重新打开';
+  const badge=$('#plateLevel');if(badge)badge.textContent='读取未完成'
+ };localPicture(img,src);
  box.onwheel=e=>{e.preventDefault();const r=box.getBoundingClientRect();scalePhoto(Math.exp(-e.deltaY*.0019),e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)};
  box.ondblclick=e=>{if(!e.target.closest('button'))scalePhoto(scale>1?0:2.5)};
  box.onpointerdown=e=>{if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])};
@@ -1840,8 +2228,8 @@ function reader(o,idx=0){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','Shift'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
- open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">靠近展品时会载入细节。查看作品后，点「原尺寸图」可加载馆内存档图。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
+ const keys=[['前后左右','W A S D'],['加速','Shift'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，按 E 后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
  try{
@@ -1866,11 +2254,13 @@ function action(command){
  case 'next':cycle(1);break;
  case 'photo':reader(cur,+b);break;
  case 'go':face(cur);break;
+ case 'native':nativePhoto();break;
  case 'minus':scalePhoto(.67);break;
  case 'plus':scalePhoto(1.55);break;
  case 'reset':scalePhoto(0);break;
  case 'jump':jump(jumps[+b]);break;
  case 'full':full();break;
+ case 'leap':leap();break;
  case 'crouch':crouch();break;
  case 'zoom':zoom=zoom<1.25?2:zoom<2.5?4:1;dirty=true;break;
  case 'qualitySet':quality=+b;window.allowLeaves=!PORTABLE&&quality===2;dirty=true;help();break;
@@ -1884,6 +2274,7 @@ window.addEventListener('keydown',e=>{
   if(!desk.hidden){showDesk(false);e.preventDefault()}else if(mode){e.preventDefault();resume()}else if(!lock){document.body.classList.remove('quiet');zoom=1;dirty=true}
   return
  }
+ if(e.code==='Space'&&!mode&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();if(!e.repeat)leap();return}
  if(e.code==='KeyL'&&!e.repeat&&!mode){showDesk(desk.hidden);return}
  if(['INPUT','SELECT'].includes(e.target.tagName)&&(!desk.hidden&&/^Arrow|^Home|^End/.test(e.code)||mode))return;
  let k=e.code;
@@ -1926,8 +2317,10 @@ async function init(){
   room.tick(.1,camera.eye);await motor.start(camera.eye,()=>{});
   ready=true;force=true;
   const route=location.hash.slice(1).split('/');
-  if(jumps.includes(route[0]))jump(route[0]);
-  if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
+  if(!rejoin()){
+   if(jumps.includes(route[0]))jump(route[0]);
+   if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
+  }
   flow.finish();render(true,false);requestAnimationFrame(frame);
   $('#cover').className='done';setTimeout(()=>$('#cover').hidden=true,500);
   cv.focus({preventScroll:true});document.body.dataset.ready='1';
