@@ -21,42 +21,204 @@ if(!window.DecompressionStream||!window.createImageBitmap){
  return
 }
 const pending=new Map(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function request(file){
+// The byte counter includes compressed scene resources, including local cache hits.
+const $id=x=>document.getElementById(x),kb=n=>n<1000000?(n/1e3).toFixed(0)+' KB':(n/1e6).toFixed(1)+' MB';
+const indexFile=["med6765729bb2c-0817.bin", "pPuyegRXeRQ2TZpE7vN0Pcx+pvdpmGUEKmOW3LA2Jhk=", 121497],deviceFile=["rig-ad79974431928de7.bin", "rXmXRDGSjedSYGQyhUVHj5Zl70VQ2TvCdzLeMkaj3WI=", 7048];
+let totalRead=0,completed=0,batch=new Map(),first=true,scheduled=false,entered=false,hideTimer,blinkTimer,shown=false;
+function schedule(){
+ if(!scheduled){scheduled=true;requestAnimationFrame(paintStatus)}
+}
+function setGroup(k){
+ if(k==='index'||k==='rig')return '场景索引';
+ if(/^light|^z/.test(k))return '环境光影';
+ if(/^art/.test(k))return '高清画心';
+ if(/^mini/.test(k))k=k.slice(4);
+ if(k==='ground'||k==='g0')return '石材地坪';
+ if(/^k[0-3]$/.test(k))return '入口石雕';
+ if(k==='m0'||k==='slips')return '书画与展签';
+ if(k==='m1')return '材质纹理';
+ if(/^tree/.test(k))return '庭院树冠';
+ if(/^y/.test(k))return '庭院与回廊';
+ return ({g1:'长墙书画',g2:'窗廊与展柱',g3:'尽端书法墙',g4:'中厅展板',g5:'序厅展墙',g6:'报告席与书案',g7:'窗边茶几',g8:'器物与柜架',g9:'入口门窗',g12:'开馆海报',g13:'木格栅与灯具'})[k]||'场景细节'
+}
+function track(k,file){
+ const name=file[0];
+ if(!batch.has(name))batch.set(name,{key:k,group:setGroup(k),received:0,len:file[2],state:0});
+ return batch.get(name)
+}
+function paintStatus(){
+ scheduled=false;
+ if(!batch.size)return;
+ const all=[...batch.values()],len=all.reduce((s,p)=>s+p.len,0),got=all.reduce((s,p)=>s+p.received,0),done=all.filter(p=>p.state===2).length;
+ const pending=all.filter(p=>p.state===1).sort((a,b)=>b.len-a.len);
+ const name=(pending[0]||all.find(p=>!p.state))?.group;
+ const failed=all.some(p=>p.state===3);
+ if(first){
+  if($id('load').classList.contains('notice'))return;
+  const pct=entered?100:firstPlan?Math.min(99,Math.floor(got/len*100)):0;
+  $id('percentage').textContent=pct;
+  meter.style.width=pct+'%';
+  guide.textContent=entered?'可以进入':failed?'部分资源未能读取':name?'载入'+name:'生成首帧';
+  $id('transfer').textContent=kb(got)+(firstPlan?' / '+kb(len):'');
+  $id('partNo').textContent=firstPlan?done+' / '+all.length+' 项':'校验目录';
+  for(const el of document.querySelectorAll('#pipeline span')){
+   const ids=all.filter(p=>p.stage===el.dataset.key);
+   el.dataset.state=ids.length&&ids.every(p=>p.state===2)?'ok':ids.some(p=>p.state)?'now':'';
+  }
+ }else{
+  const el=$id('stream');
+  if(!pending.length&&!shown&&!failed){batch.clear();clearTimeout(blinkTimer);blinkTimer=null;return}
+  if(!shown&&!failed){if(!blinkTimer)blinkTimer=setTimeout(()=>{blinkTimer=null;if(batch.size){shown=true;schedule()}},180);return}
+  el.hidden=false;
+  const over=!pending.length;
+  $id('streamZone').textContent=$id('zone').textContent;
+  $id('streamName').textContent=over?(failed?'部分细节读取失败':'细节已就绪'):(name||'细节');
+  $id('streamSize').textContent=over&&!failed?kb(got):kb(got)+' / '+kb(len);
+  $id('streamBar').style.width=(got/len*100)+'%';
+  clearTimeout(hideTimer);
+  if(over){batch.clear();hideTimer=setTimeout(()=>{el.hidden=true;shown=false},failed?3600:900)}
+ }
+}
+let firstPlan=false;
+const flow=window.flow={
+ plan(groups){
+  for(const [stage,ids] of Object.entries(groups))for(const k of ids)track(k,filesIndex[k]).stage=stage;
+  firstPlan=true;schedule()
+ },
+ finish(){
+  entered=true;paintStatus();first=false;
+  for(const [key,a]of batch)if(a.state!==1)batch.delete(key);
+  schedule()
+ },
+ stats(){return kb(totalRead)+' · '+completed+' 项'}
+};
+let filesIndex;
+async function request(file,key){
+ const rec=track(key,file);rec.state=1;
+ if(!first)clearTimeout(hideTimer);
+ schedule();
  const [name,hash,len]=file;
  const url=base+name;
  for(let n=0;n<3;n++){
   const ctl=new AbortController(),cancel=setTimeout(()=>ctl.abort(),Math.max(25000,Math.round(len/95)));
   try{
    const res=await fetch(url,{referrerPolicy:'strict-origin',credentials:'omit',mode:'cors',
-    cache:n?'reload':'force-cache',signal:ctl.signal,integrity:'sha256-'+hash});
+    cache:n?'reload':'force-cache',signal:ctl.signal});
    if(!res.ok)throw Object.assign(Error('资源未能读取 ('+res.status+')'),{status:res.status});
-   const data=new Uint8Array(await res.arrayBuffer());
-   if(data.byteLength!==len)throw Error('资源大小有误');
+   const data=new Uint8Array(len);let offset=0;
+   if(res.body){
+    const reader=res.body.getReader();
+    while(true){
+     const part=await reader.read();if(part.done)break;
+     data.set(part.value,offset);offset+=part.value.byteLength;
+     rec.received=Math.max(rec.received,offset);schedule()
+    }
+   }else{const blob=await res.arrayBuffer();offset=blob.byteLength;data.set(new Uint8Array(blob))}
+   if(offset!==len)throw Error('资源大小有误');
+   const digest=await crypto.subtle.digest('SHA-256',data);
+   if(btoa(String.fromCharCode(...new Uint8Array(digest)))!==hash)throw Error('资源完整性校验未通过');
+   completed++;totalRead+=len;rec.received=len;rec.state=2;schedule();
    return data
   }catch(e){
-   if(n===2||e.status===403||e.status===404)throw e;
+   if(n===2||e.status===403||e.status===404){rec.state=3;schedule();throw e}
    await sleep((n+1)*600+Math.random()*180);
   }finally{clearTimeout(cancel)}
  }
 }
 try{
- guide.textContent='读取展馆目录';meter.style.width='3%';
- const compressed=await request(["med6765729bb2c-0817.bin", "pPuyegRXeRQ2TZpE7vN0Pcx+pvdpmGUEKmOW3LA2Jhk=", 121497]);
- const decoded=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
- const data=await new Response(decoded).json();
- const files=data.objects;
+ const unpack=async(file,key)=>new Response(new Blob([await request(file,key)]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ const [data,devices]=await Promise.all([unpack(indexFile,'index'),unpack(deviceFile,'rig')]);
+ window.SYS=devices;
+ const files=filesIndex=data.objects;
+ // Never weld backboards with their frames. All articulated groups use their exact vertex order.
+ for(const k of ['g4',...Object.keys(SYS.parts)])delete data.LOW.meshes[k];
+ data.FLOOR.items.find(a=>a.k==='L04'&&a.kind==='label').pos[1]-=.067;
  for(const k of ['MUSEUM','SLIPS','CAMPUS','FLOOR','LOW'])window[k]=data[k];
  window.PORTABLE=false;
  window.assetURL=k=>base+files[k][0];
  window.binary=k=>{
   if(!pending.has(k)){
-   const p=request(files[k]).finally(()=>pending.delete(k));
+   const p=request(files[k],k).finally(()=>pending.delete(k));
    pending.set(k,p);
   }
   return pending.get(k)
  };
- guide.textContent='载入场景';meter.style.width='6%';
- /* Museum walk • WebGL 2 deferred renderer. metre coordinates match the native study. */
+ guide.textContent='整理分区';
+ /* Real hinge and optical axes in metres. The state here is local to this visit. */
+(()=>{
+'use strict';
+const {lights,windows,pivots}=SYS;
+const controls={
+ gallery:[100,4000,96,100,100,100,100],
+ reading:[116,4800,67,105,105,104,72],
+ dusk:[102,3050,26,98,78,108,36],
+ night:[86,3450,0,100,75,115,0],
+ sun:[0,5300,100,100,100,100,100]
+};
+const defaults=()=>({
+ env:controls.gallery.slice(),preset:'gallery',watts:lights.map(()=>100),mode:'auto',
+ sash:windows.map(()=>0),cab:[0,0],ac:[0,0,0,0,0,0],tv:false,slide:'P4f2',
+ drawing:0,section:0
+});
+const state=defaults(),angles=new Float32Array(pivots.flat()),values=state.env.slice();
+const response=new Float32Array(lights.length).fill(1);
+const order=lights.map((_,i)=>i).sort((a,b)=>lights[a][4]-lights[b][4]);
+const lut=new Float32Array(256*12);
+for(let row=0;row<52;row++){
+ const first=order.findIndex(i=>lights[i][4]>=row-2.68),end=order.findIndex(i=>lights[i][4]>row+3.68);
+ lut[row*12+8]=first<0?order.length:first;lut[row*12+9]=end<0?order.length:end
+}
+let refresh=true,trip=0,fanTime=0;
+angles[7]=1.5095;angles[11]=-1.5095;
+function tick(dt,eye){
+ let changed=false,lit=false;
+ function ease(a,b,s=8,epsilon=.001){
+  if(a===b)return a;changed=true;
+  return Math.abs(a-b)<epsilon?b:a+(b-a)*(1-Math.exp(-s*dt))
+ }
+ const dx=Math.abs(eye[0]-3.7372),dz=Math.abs(eye[2]-44.7534);
+ const auto=state.mode==='auto';
+ if(auto&&dx<2.25&&dz<2.38)trip=.93;
+ else trip=auto?Math.max(0,trip-dt):0;
+ // A user already in the clear opening is protected even in manual mode.
+ const open=state.mode==='open'||trip>0||dx<1.85&&dz<.205;
+ const target=open?0:1.5095;
+ const old=angles[7],now=angles[7]=Math.fround(old+Math.sign(target-old)*Math.min((open?2.1:1.45)*dt,Math.abs(target-old)));
+ angles[11]=-now;
+ if(old!==now)changed=true;
+ for(let i=0;i<7;i++)values[i]=ease(values[i],state.env[i],12,.07);
+ for(let i=0;i<lights.length;i++){
+  const goal=state.watts[i]*values[0]*values[3+lights[i][1]]*.000001;
+  if(Math.abs(response[i]-goal)<.000001)continue;
+  response[i]=ease(response[i],goal,14,.002);lit=true
+ }
+ const turn=(i,a)=>{const k=i*4+3;if(Math.abs(angles[k]-a)>1e-6)angles[k]=ease(angles[k],a,7)};
+ state.sash.forEach((n,i)=>turn(3+i,n*Math.PI/180*(i%2?-1:1)));
+ state.cab.forEach((n,i)=>turn(21+i,n*1.473*(i?1:-1)));
+ fanTime+=dt;
+ state.ac.forEach((level,i)=>{
+  const a=level===2?.64+.44*Math.sin(fanTime*1.55+i):level===1?.72:0;
+  for(let j=0;j<4;j++){
+   const id=i*4+23+j;
+   if(level!==2||Math.hypot(eye[0]-pivots[id][0],eye[2]-pivots[id][2])<7)turn(id,a*(j<2?1:-1))
+  }
+ });
+ for(let j=0;j<3;j++)turn(48+j,(state.env[3+j]&&state.env[0]?1:-1)*.085);
+ if(lit||refresh){
+  order.forEach((i,r)=>{
+   const [,group,x,y,z,a,b,c]=lights[i];
+   lut.set([x,y,z,response[i],a,b,c,group],r*12);
+   lut[(i+60)*12+8]=r;
+   lut[(i+60)*12+10]=response[i];lut[(i+60)*12+11]=group;
+  });
+  room.version++;refresh=false
+ }
+ return changed
+}
+window.room={state,angles,defaults,controls,values,lut,version:0,tick,response};
+})();
+;
+/* Museum walk • WebGL 2 deferred renderer. metre coordinates match the native study. */
 (()=>{
 'use strict';
 window.HMZ={data:MUSEUM};
@@ -80,16 +242,30 @@ uniform vec3 eye,rt,up,fw,origin,span;
 uniform vec2 tang;
 out vec3 N,C;
 out vec2 U;
-flat out vec2 info;
+layout(location=6) in float part;
+uniform vec4 rig[51];
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+void movePart(inout vec3 P,inout vec3 n){
+ int i=int(part);
+ if(i<=0||i>=51||i==47)return;
+ vec4 q=rig[i];
+ if(i<=2){P.x+=q.w;return;}
+ vec3 t=P-q.xyz;mat2 r=turn(q.w);
+ if(i<=22){t.xz=r*t.xz;n.xz=r*n.xz;}
+ else if((i<=46&&i%2==1)||(i>=48&&i!=50)){t.yz=r*t.yz;n.yz=r*n.yz;}
+ else{t.xy=r*t.xy;n.xy=r*n.xy;}
+ P=t+q.xyz;
+}
+flat out vec3 info;
 void main(){
- vec3 p=origin+xyz*span-eye;float z=dot(p,fw);
- gl_Position=vec4(vec2(dot(p,rt),dot(p,up))/tang,1.00040008*z-.032006401,z);
- N=norm;C=rgb;U=tex*(material>=5.?1./4095.:1.);info=vec2(material,pick);
+ vec3 P=origin+xyz*span,n=norm;movePart(P,n);vec3 p=P-eye;float z=dot(p,fw);
+ gl_Position=vec4(vec2(dot(p,rt),dot(p,up))/tang,1.00125078*z-.10006254,z);
+ N=n;C=rgb;U=tex*(material>=5.?1./4095.:1.);info=vec3(material,pick,part);if(part==47.)U=vec2((4.7625-P.x)/1.904,(2.1995-P.y)/1.072);
 }`;
 const geoF=`#version 300 es
 precision highp float;
 in vec3 N,C;in vec2 U;
-flat in vec2 info;
+flat in vec3 info;uniform float displayRatio;uniform sampler2D displayArt;
 uniform sampler2D art,wood,slips,focusArt,signs;
 uniform float fullArt;
 uniform vec4 crop;
@@ -108,8 +284,63 @@ void main(){
  if(m==3)c=texture(slips,U,-.5).rgb;
  if(m==18)c=texture(signs,U,-.15).rgb;
  if(m==4)c*=mix(1.,.56,U.x);
- albedo=vec4(c,info.x/255.);
- normal=vec4(en*.5+.5,info.y/255.,1.);
+ int type=m;
+  if(info.z>=316.)type=27;
+  if(info.z==47.&&displayRatio>0.){
+   vec2 q=(U-.5)*max(vec2(1.),vec2(1.776/displayRatio,displayRatio/1.776))+.5;
+   vec3 sampleColor=texture(displayArt,clamp(q,vec2(0.),vec2(1.))).rgb;
+   c=any(greaterThan(abs(q-.5),vec2(.5)))?vec3(.031,.043,.052):sampleColor;
+   type=26;
+  }
+  albedo=vec4(c,float(type)/255.);
+ normal=vec4(en*.5+.5,info.y/255.,mod(info.z,256.)/255.);
+}`;
+// Use the same rig for glass, frame and handle. Depth comes from the opaque pass.
+const glassV=`#version 300 es
+layout(location=0) in vec3 xyz;
+layout(location=1) in vec3 norm;
+layout(location=5) in vec2 tex;
+uniform vec3 eye,rt,up,fw;
+uniform vec2 tang;
+layout(location=6) in float part;
+uniform vec4 rig[51];
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+void movePart(inout vec3 P,inout vec3 n){
+ int i=int(part);
+ if(i<=0||i>=51||i==47)return;
+ vec4 q=rig[i];
+ if(i<=2){P.x+=q.w;return;}
+ vec3 t=P-q.xyz;mat2 r=turn(q.w);
+ if(i<=22){t.xz=r*t.xz;n.xz=r*n.xz;}
+ else if((i<=46&&i%2==1)||(i>=48&&i!=50)){t.yz=r*t.yz;n.yz=r*n.yz;}
+ else{t.xy=r*t.xy;n.xy=r*n.xy;}
+ P=t+q.xyz;
+}
+out vec2 U;out vec3 N,D;flat out float tag;
+void main(){
+ vec3 P=xyz,n=norm;movePart(P,n);D=P-eye;N=n;U=tex;tag=part;
+ float z=dot(D,fw);
+ gl_Position=vec4(vec2(dot(D,rt),dot(D,up))/tang,1.00125078*z-.10006254,z);
+}`;
+const glassF=`#version 300 es
+precision highp float;
+in vec2 U;in vec3 N,D;flat in float tag;
+uniform sampler2D zTex;
+uniform vec2 px;
+uniform float daylight;
+uniform int pickGlass;
+layout(location=0)out vec4 result;layout(location=1)out vec4 which;
+void main(){
+ if(pickGlass==1){which=vec4(0.,0.,0.,tag/255.);return;}
+ if(gl_FragCoord.z>texelFetch(zTex,ivec2(gl_FragCoord.xy),0).x+.000001)discard;
+ vec3 V=normalize(D);float f=pow(1.-abs(dot(N,V)),4.);
+ vec3 R=reflect(V,N);
+ vec2 a=min(U,1.-U);
+ float rim=1.-smoothstep(0.,.004,min(a.x,a.y));
+ float shine=smoothstep(.55,.94,sin(dot(normalize(R),vec3(4.9,3.8,.15))+1.75));
+ float sky=smoothstep(-.39,.62,R.y);
+ vec3 col=mix(vec3(.19,.30,.33),vec3(.90,.963,1.),sky*.75+shine*.25);
+ result=vec4(col*(.4+.6*daylight),.069+.22*f+.05*shine+.42*rim);
 }`;
 const quad=`#version 300 es
 out vec2 uv;
@@ -131,7 +362,7 @@ uniform vec3 eye,rt,up,fw;
 uniform vec2 tang,px;
 uniform int views;
 uniform float picked;
-float viewz(vec2 q){return .01600320064/(1.00020004-texture(zTex,q).r);}
+float viewz(vec2 q){return .05003127/(1.00062539-texture(zTex,q).r);}
 vec2 sphere(vec3 d){
  return vec2(.5+.159154943*atan(d.x,-d.z),.5-.318309886*atan(d.y,max(.00001,length(d.xz))));
 }
@@ -153,6 +384,52 @@ vec3 normalAt(vec2 st){
  vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));
  n.xy+=mix(vec2(1.),vec2(-1.),step(vec2(0.),e))*max(0.,-n.z);
  return normalize(n);
+}
+// Sorted light lists in one-metre bays overlap by the full support of each beam.
+// Each emitter is the lens or diffuser of an actual fitting in the Blender scene.
+uniform highp sampler2D photometry;
+uniform vec4 sceneLight;
+uniform vec3 lampColor;uniform float middleCircuit,windowCircuit;
+uniform int analysis;
+vec3 skyTint(){return mix(vec3(.112,.153,.242),vec3(1.),sceneLight.y);}
+vec4 lut(int r,int c){return texelFetch(photometry,ivec2(c,r),0);}
+float emitLight(vec3 p,vec3 n){
+ vec2 span=lut(clamp(int(floor(p.z)),0,51),2).xy;
+ float energy=0.;
+ for(int j=int(span.x);j<int(span.y);j++){
+  vec4 l=lut(j,0);if(l.w<.001)continue;
+  vec3 d=p-l.xyz;float d2=dot(d,d);
+  if(d2>16.||abs(d.z)>2.68||d.y>.01)continue;
+  vec4 axis=lut(j,1);
+  float fall=(1.-smoothstep(1.68,2.68,abs(d.z)))*(1.-smoothstep(9.,16.,d2));
+  if(axis.w>2.5){
+   d.x-=clamp(d.x,-.55,.55);
+   energy+=l.w*fall*.120*(.34+.66*max(0.,dot(n,normalize(-d))))/(1.+.42*dot(d,d));
+  }else{
+   vec3 dir=d*inversesqrt(.00001+d2);
+   float cosine=dot(dir,axis.xyz);
+   if(cosine<.826)continue;
+   float cone=.27*smoothstep(.826,.964,cosine)+.73*smoothstep(.911,.994,cosine);
+   float diff=max(.0,dot(n,-dir));
+   energy+=l.w*fall*cone*(.07+.93*diff)*.62/(1.+.30*d2);
+  }
+ }
+ return min(1.22,energy);
+}
+vec3 technical(vec3 p,vec3 n,float z,float ao,float actor){
+ vec2 s=vec2(textureSize(zTex,0));
+ float edge=0.;
+ for(int i=0;i<4;i++){
+  vec2 uv2=uv+vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.)/s;
+  edge=max(edge,max(.62*(1.-dot(n,normalAt(uv2))*dot(n,normalAt(uv2))),smoothstep(.001,.016,abs(viewz(uv2)-z)/max(.1,z))));
+ }
+ vec3 Q=p*2.;
+ vec3 g=abs(fract(Q-.5)-.5)/max(fwidth(Q),vec3(.0001));
+ g+=100.*smoothstep(.92,.98,abs(n));
+ float grid=1.-min(1.,min(g.x,min(g.y,g.z)));
+ vec3 hue=actor>0.?vec3(1.,.733,.374):vec3(.434,.916,.938);
+ float wash=dot(n,vec3(.3,.5,.2));
+ return (vec3(.037,.091,.116)+hue*(.076+.088*wash+.077*grid)+hue*edge*.90)*ao;
 }
 vec3 outside(vec3 ray){
  vec3 d=normalize(ray);
@@ -233,11 +510,11 @@ void main(){
  vec2 sx=(uv*2.-1.)*tang;
  vec3 ray=fw+rt*sx.x+up*sx.y;
  float z=viewz(uv);
- if(z>70.){result=vec4(outside(ray),1.);return;}
+ if(z>70.){result=vec4(analysis==1?vec3(.022,.069,.096):outside(ray)*skyTint(),1.);return;}
  vec3 P=eye+ray*z,V=normalize(-ray),N=normalAt(uv);
  if(dot(N,V)<0.)N=-N;
  vec4 base=texture(baseTex,uv);
- int m=int(round(base.a*255.));float sel=texture(normTex,uv).b*255.;
+ int m=int(round(base.a*255.));vec2 meta=round(texture(normTex,uv).ba*255.);float sel=meta.x,actor=meta.y;
  bool stone=m==4;bool paint=m==1;bool tile=P.y<.014 && P.x>-.01 && P.z>0. && P.x<8.85 && P.z<49.58 && m!=4;
  float rnd=hash(gl_FragCoord.xy);
  // Horizon samples in world units keep contact darkening local at all focal lengths.
@@ -255,10 +532,11 @@ void main(){
  float ao=max(.48,1.-occ*.136);
  float sun=max(0.,dot(N,normalize(vec3(.72,.54,.49))));
  vec3 c=base.rgb*(.88+.13*N.y+.18*sun);
- if(m>=5){
+ if(analysis==1){result=vec4(technical(P,N,z,ao,actor),1.);return;}
+  if(m>=5&&m<26){
    c=campus(P,N,V,base.rgb,m,z,ao);
    if(m==16&&P.x>=0. && P.x<8.8 && P.z<49.48)c=mix(c,texture(paving,P.xz/vec2(9.,50.)).rgb,.77);
-   result=vec4(c,1.);return;
+   result=vec4(c*skyTint(),1.);return;
  }
  if(tile){
   vec3 ground=texture(paving,P.xz/vec2(9.,50.)).rgb;
@@ -302,7 +580,8 @@ void main(){
   if(paint){
    float grain=dot(I,vec3(.25,.6,.15));
    c=base.rgb*(.948+.075*sun);
-   c=mix(c,I,trust*(P.z>44.? .125:.078));
+   // Never reproject a baked frame or reflection onto a work.
+   c=base.rgb*(.941+.064*sun);
   }else{
    float avg=dot(base.rgb,vec3(.33));
    float diff=length(I-base.rgb);
@@ -312,15 +591,49 @@ void main(){
    if(avg<.23)f*=.8;
    if(P.y<.85&&P.y>.02&&P.z<40.7&&P.z>3.85)f*=.64;
    if(P.y>.309&&P.y<.422&&P.z>30.&&P.z<38.&&P.x>1.6&&P.x<6.)f*=.05;
-   c=mix(c,I,trust*f);
+   float baked=actor>0.?0.:min(1.,.18+sceneLight.z);
+   if(P.y>.15&&P.y<3.12&&dot(N.xz,N.xz)>.74&&avg>.31){
+    float spill=P.x<.55?sceneLight.w:(P.x>6.55?windowCircuit:middleCircuit);
+    baked*=mix(.32,1.,min(1.,spill));
+   }
+   c=mix(c,I,trust*f*baked);
    if(P.y<.8&&P.y>.3&&N.y>.7&&avg<.47){
     c+=.045*pow(max(0.,dot(reflect(-V,N),normalize(vec3(.5,.8,-.5)))),8.);
    }
   }
  }
- c*=mix(1.,ao,stone?1.0:(tile?.56:.77));
+  c*=mix(1.,ao,stone?1.0:(tile?.56:.77));
+ float day=sceneLight.y;
+ if(P.z<45.17&&P.x>-.48&&P.x<8.93){
+  float windowLight=smoothstep(.3,8.75,P.x);
+  float energy=emitLight(P,N);
+  vec3 ambient=vec3(.091,.119,.191)+vec3(.51,.485,.43)*day+day*windowLight*vec3(.092,.116,.154);
+  vec3 lightMix=ambient+lampColor*(sceneLight.z*.211+energy*(paint?.77:1.));
+  // Roll off the highlights instead of whitening paper or ink.
+  c*=lightMix;
+  c=min(c,vec3(.856))+vec3(.144)*(1.-exp(-max(c-.856,vec3(0.))*6.944));
+  if(actor>=60.&&m==27){
+   vec2 spec=lut(int(actor),2).zw;
+   float b=clamp(spec.x,0.,1.35);
+   vec3 lensOff=vec3(.107,.111,.116)*(.32+day);
+   vec3 lensOn=lampColor*(.87+.16*b);
+   if(spec.y<2.5){
+    int row=int(lut(int(actor),2).x);
+    vec3 axis=lut(row,1).xyz,d=P-lut(row,0).xyz;
+    float rad=length(d-axis*dot(axis,d))*30.4;
+    float stripes=cos(rad*63.)*(1.-smoothstep(.014,.066,fwidth(rad)));
+    float rim=smoothstep(.72,.95,rad);
+    lensOff+=vec3(.068,.074,.085)*(.64+.23*stripes+.56*rim);
+    lensOn*=1.19-.28*rad-.26*rim+.037*stripes;
+    lensOn+=vec3(.072*(1.-smoothstep(.0,.62,rad)));
+   }
+   c=mix(lensOff,lensOn,sqrt(min(1.,b)));
+  }
+  if(m==26)c=base.rgb;
+ }else c*=skyTint();
+
  if(sel>.5&&abs(picked-sel)<.2)c+=vec3(.016,.011,.003);
- c=mix(c,vec3(.77,.739,.69),smoothstep(8.,48.,z)*.17);
+ c=mix(c,vec3(.77,.739,.69),smoothstep(8.,48.,z)*.17*sceneLight.y);
  result=vec4(clamp(c,0.,1.),1.);
 }`;
 const finish=`#version 300 es
@@ -364,11 +677,11 @@ function engine(cv,invalidate){
   }
   g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));
   const l={id:p};g.useProgram(p);
-  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span'.split(' '))l[k]=g.getUniformLocation(p,k);
+  for(const k of 'eye fw rt up tang px probe[0] views picked fullArt crop origin span rig[0] displayRatio sceneLight lampColor middleCircuit windowCircuit analysis daylight zTex pickGlass'.split(' '))l[k]=g.getUniformLocation(p,k);
   for(let [k,i] of Object.entries(bindings))g.uniform1i(g.getUniformLocation(p,k),i);
   return l
  }
- const geom=program(geoV,geoF,{art:0,wood:1,slips:2,focusArt:10,signs:13}),shade=program(quad,lighting,{baseTex:3,normTex:4,zTex:5,light:6,shadow:7,paving:11,skyLight:12,campusPrint:13}),aa=program(quad,finish,{col:8});
+ const geom=program(geoV,geoF,{art:0,wood:1,slips:2,focusArt:10,signs:13,displayArt:14}),shade=program(quad,lighting,{baseTex:3,normTex:4,zTex:5,light:6,shadow:7,paving:11,skyLight:12,campusPrint:13,photometry:15}),aa=program(quad,finish,{col:8});
  const an=g.getExtension('EXT_texture_filter_anisotropic');
  const gpu={},objects=[];
  function bind(i,mode=T,mag=g.NEAREST,min=mag){
@@ -378,6 +691,60 @@ function engine(cv,invalidate){
   g.texParameteri(mode,g.TEXTURE_MAG_FILTER,mag);g.texParameteri(mode,g.TEXTURE_MIN_FILTER,min);
   g.texParameteri(mode,g.TEXTURE_WRAP_S,i==6?g.REPEAT:g.CLAMP_TO_EDGE);
   g.texParameteri(mode,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+ }
+  const glass=program(glassV,glassF,{zTex:5});
+ const verts=[];
+ for(const [id,ax,x,y,z,X,Y,Z] of SYS.panes){
+  const u=ax===0;for(const i of [0,1,2,2,1,3]){
+   const a=i&1,b=i>>1;
+   verts.push(u?x:a?X:x,b?Y:y,u&&a?Z:z,u?1:0,0,u?0:1,a,b,id);
+  }
+ }
+ const windows=g.createVertexArray();g.bindVertexArray(windows);upload(g.ARRAY_BUFFER,new Float32Array(verts));
+ for(const [k,n,o] of [[0,3,0],[1,3,3],[5,2,6],[6,1,8]]){
+  g.enableVertexAttribArray(k);g.vertexAttribPointer(k,n,g.FLOAT,false,36,o*4)
+ }
+ g.bindVertexArray(null);
+ function glassPass(eye,fw,rt,up,tx,ty,pick){
+  uniforms(glass,eye,fw,rt,up,tx,ty);
+  g.uniform4fv(glass['rig[0]'],room.angles);g.uniform1f(glass.daylight,room.values[2]*.01);
+  g.uniform1i(glass.pickGlass,+pick);g.uniform1i(glass.zTex,pick?0:5);
+  if(pick){g.enable(g.DEPTH_TEST);g.depthMask(false);g.drawBuffers([g.NONE,C0+1]);g.colorMask(false,false,false,true)}
+  else{g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ZERO,g.ONE)}
+  g.bindVertexArray(windows);g.drawArrays(g.TRIANGLES,0,verts.length/9);g.bindVertexArray(null);
+  if(pick){g.disable(g.DEPTH_TEST);g.depthMask(true);g.drawBuffers([C0,C0+1]);g.colorMask(true,true,true,true)}
+  else g.disable(g.BLEND);
+ }
+ let version=-1;
+ bind(15);g.texStorage2D(T,1,g.RGBA32F,3,256);
+ bind(14,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
+ g.texImage2D(T,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+ let shownKey='',requested='',displayRatio=0;
+ async function display(key){
+  requested=key;
+  if(!key||shownKey===key)return;
+  try{
+   const bmp=await createImageBitmap(new Blob([await binary('art'+key)]));
+   if(requested===key){
+    bind(14,T,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);g.texImage2D(T,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,bmp);g.generateMipmap(T);
+    shownKey=key;displayRatio=bmp.width/bmp.height;cv.dataset.screen=key;invalidate();
+   }
+   bmp.close();
+  }catch(err){if(requested===key){room.state.tv=false;window.dispatchEvent(new Event('slide-error'));invalidate()}}
+ }
+ function lightUniforms(){
+  if(version!==room.version){
+   bind(15);g.texSubImage2D(T,0,0,0,3,256,g.RGBA,g.FLOAT,room.lut);version=room.version;
+  }
+  const [power,kelvin,day]=room.values;
+  let sum=0;for(const v of room.response)sum+=v;
+  const avg=sum/room.response.length;
+  const warm=Math.max(0,Math.min(1,(5350-kelvin)/2650)),cool=Math.max(0,(kelvin-5200)/1300);
+  g.uniform4f(shade.sceneLight,power/100,day/100,avg,power*room.values[3]*.0001);
+  g.uniform1f(shade.windowCircuit,power*room.values[4]*.0001);
+  g.uniform1f(shade.middleCircuit,power*room.values[5]*.0001);
+  g.uniform3f(shade.lampColor,1.064-.246*cool+.10*warm,1-.082*warm,.983-.42*warm+.12*cool);
+  g.uniform1i(shade.analysis,room.state.drawing);
  }
  bind(6,A,g.LINEAR,g.LINEAR_MIPMAP_LINEAR);
  g.texStorage3D(A,4,g.RGBA8,1024,512,cap);
@@ -508,7 +875,7 @@ function engine(cv,invalidate){
    if(k.startsWith('mini')&&(travel.has(k.slice(4))||scenery.has(k.slice(4))))return;
    if(!travel.has(k)&&!scenery.has(k)&&!todo.has(k))need.push(k)
   }
-  if(inside||outside||(z<46.2)){
+  if(inside||outside||(z<48.78)){
    for(const k of ['g4','g6','g7','g8'])add(LOW.meshes[k]?'mini'+k:k);
    add('ysport')
   }
@@ -544,8 +911,7 @@ function engine(cv,invalidate){
    const plain=id.replace(/^mini/,'');
    (FLOOR.meshes[plain]?mesh(id):outdoor(id)).catch(e=>{console.warn('部分模型未加载',e);const hint=document.getElementById('toast');hint.textContent='部分模型未能下载，请检查资源连接后刷新';hint.hidden=false;}).finally(()=>{loadingCount--;invalidate()})
   }
-  const msg=document.getElementById('stream');
-  if(msg)msg.hidden=!loadingCount
+
  }
  function drawYard(eye,visible,quality){
   let tc=0;
@@ -576,7 +942,7 @@ function engine(cv,invalidate){
 
  const centers=MUSEUM.stations.map(({id,pos})=>({id,p:[pos[0],pos[2],-pos[1]],slot:-1,d:999}));
  const bank=new Array(cap).fill(null);
- let busy=0,active=[],loading=false;
+ const initialSamples=[];let busy=0,active=[],loading=false;
  async function probe(o,slot){
   busy++;bank[slot]=o;o.slot=-2;
   try{
@@ -627,7 +993,7 @@ function engine(cv,invalidate){
      const last=centers.findLast(v=>v.slot>=0);
      if(!last||last.d<o.d+.25)break;i=last.slot;last.slot=-1
     }
-    probe(o,i)
+    const task=probe(o,i);if(init)initialSamples.push(task)
    }
    active=active.filter(o=>o.slot>=0)
   }
@@ -654,22 +1020,44 @@ function engine(cv,invalidate){
    faces[j]=cur+=raw[p]|raw[p+nf]<<8|raw[p+2*nf]<<16|raw[p+3*nf]<<24;
   }
   const vao=g.createVertexArray();g.bindVertexArray(vao);
+  const source=SYS.parts[id];let bounds=b;
+  if(source){
+   const part=new Uint16Array(nv),pf=new Float32Array(whole.buffer,0,nv*6);
+   for(const [start,n,index] of source){
+    if(index===57){
+     for(let i=start;i<start+n;i++)pf[6*i+1]-=.067
+    }else part.fill(index,start,start+n)
+   }
+   upload(g.ARRAY_BUFFER,part);g.enableVertexAttribArray(6);g.vertexAttribPointer(6,1,g.UNSIGNED_SHORT,false,2,0);
+   bounds=b.map(a=>{
+    const v=a.slice(),dx=id==='g9'?1.52:id==='g2'||id==='g8'?.62:.01;
+    v[2]-=dx;v[5]+=dx;v[3]-=.09;v[6]+=.05;
+    if(id==='g2'||id==='g8'){v[4]-=.62;v[7]+=.62}
+    return v
+   })
+  }
   upload(g.ARRAY_BUFFER,whole.subarray(0,ofs));const original=upload(g.ELEMENT_ARRAY_BUFFER,faces),far=lod?upload(g.ELEMENT_ARRAY_BUFFER,reduced):null;
   [[3,g.FLOAT,false,0],[3,g.BYTE,true,12],[1,g.UNSIGNED_BYTE,false,15],[3,g.UNSIGNED_BYTE,true,16],[1,g.UNSIGNED_BYTE,false,19],[2,g.UNSIGNED_SHORT,true,20]].forEach(([n,t,u,k],i)=>{
    g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,u,24,k)
   });
-  g.bindVertexArray(null);objects.push({vao,id,b,lod,original,far});travel.add(id);invalidate();
+  g.bindVertexArray(null);objects.push({vao,id,b:bounds,lod,original,far});travel.add(id);invalidate();
  }
  async function start(eye,progress){
   loading=true;update(eye,true);
-  
+
   let count=0;
-  const ids=Object.keys(FLOOR.meshes).filter(k=>k!=='g11'&&(PORTABLE||!['g4','g6','g7','g8'].includes(k)));
+  const ids=Object.keys(FLOOR.meshes).filter(k=>k!=='g11'&&(PORTABLE||!['g7','g8'].includes(k)||!!location.hash));
   const tasks=[yard,()=>binary('ground').then(b=>atlas(11,b)),()=>binary('slips').then(b=>atlas(2,b)),...([0,1].map(i=>()=>binary('m'+i).then(b=>atlas(i,b)))),...ids.map(k=>()=>mesh(LOW.meshes[k]?'mini'+k:k))];
+  flow.plan({
+   geometry:ids.map(k=>LOW.meshes[k]?'mini'+k:k),
+   media:['ground','m0','m1','slips'],
+   garden:['ynav','ysun','yprint','ybeam','ygate','ywalk','yfa','yfloor','minitree155','minitree156'],
+   light:centers.slice(0,4).flatMap(({id})=>['z'+id,'light'+id])
+  });
   const total=tasks.length;
   async function next(){while(tasks.length){await tasks.shift()();progress(++count/total)}}
   await Promise.all(Array.from({length:low?4:6},next));
-  loading=false;update(eye);
+  await Promise.all(initialSamples);loading=false;update(eye);
   const err=g.getError();if(err)throw Error('WebGL '+err);
 
  }
@@ -677,7 +1065,7 @@ function engine(cv,invalidate){
   g.useProgram(p.id);
   g.uniform3fv(p.eye,eye);g.uniform3fv(p.fw,forward);g.uniform3fv(p.rt,right);g.uniform3fv(p.up,up);g.uniform2f(p.tang,x,y);
  }
- let lastPick=-1,prev=-10;
+ let lastActor=0,lastPick=-1,prev=-10;
  function draw(camera,w,h,pickNow,quality){
   resize(w,h);
   const {eye,yaw,pitch,tan}=camera;
@@ -699,6 +1087,8 @@ function engine(cv,invalidate){
   g.bindFramebuffer(F,def);
   g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);
   uniforms(geom,eye,fw,rt,up,tx,ty);
+  g.uniform4fv(geom['rig[0]'],room.angles);
+  g.uniform1f(geom.displayRatio,room.state.tv&&shownKey===room.state.slide?displayRatio:0);
   g.uniform1f(geom.fullArt,fullId||-9);
   g.uniform4fv(geom.crop,fullId?FLOOR.high[FLOOR.items[fullId-1].k].slice(1):[0,0,1,1]);
   g.uniform3f(geom.origin,0,0,0);g.uniform3f(geom.span,1,1,1);
@@ -720,24 +1110,32 @@ function engine(cv,invalidate){
   }
   count+=drawYard(eye,visible,quality);
   g.bindVertexArray(null);g.disable(g.DEPTH_TEST);
+  glassPass(eye,fw,rt,up,tx,ty,true);
   if(pickNow){
    const b=new Uint8Array(4);
    g.readBuffer(C0+1);g.readPixels(w>>1,h>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,b);
-   g.readBuffer(C0);lastPick=b[2];if(quality)detail(lastPick)
+   g.readBuffer(C0);lastPick=b[2];lastActor=b[3];if(quality)detail(lastPick)
   }
   g.bindFramebuffer(F,post);
   uniforms(shade,eye,fw,rt,up,tx,ty);
-  g.uniform2f(shade.px,1/w,1/h);g.uniform1f(shade.picked,0);
+  lightUniforms();g.uniform2f(shade.px,1/w,1/h);g.uniform1f(shade.picked,0);
   const probes=active.filter(a=>a.slot>=0);
   g.uniform1i(shade.views,probes.length);
   if(probes.length)g.uniform4fv(shade['probe[0]'],probes.flatMap(o=>[...o.p,o.slot]));
   g.drawArrays(g.TRIANGLES,0,3);
+  if(!room.state.drawing)glassPass(eye,fw,rt,up,tx,ty,false);
   g.bindFramebuffer(F,null);g.useProgram(aa.id);
   g.uniform2f(aa.px,1/w,1/h);g.drawArrays(g.TRIANGLES,0,3);
   cv.dataset.faces=count/3;
-  return {near,id:lastPick,faces:count/3,probes:probes.length}
+  return {near,actor:lastActor,id:lastPick,faces:count/3,probes:probes.length}
  }
- return {draw,start,soft,low,gl:g}
+ function at(u,v){
+  const b=new Uint8Array(4);
+  g.bindFramebuffer(g.READ_FRAMEBUFFER,def);g.readBuffer(C0+1);
+  g.readPixels(Math.min(width-1,Math.max(0,Math.floor(width*u))),Math.min(height-1,Math.max(0,Math.floor(height*(1-v)))),1,1,g.RGBA,g.UNSIGNED_BYTE,b);
+  g.readBuffer(C0);g.bindFramebuffer(g.READ_FRAMEBUFFER,null);return b[3]
+ }
+ return {draw,at,start,display,soft,low,gl:g,travel,scenery}
 }
 window.makeWalk=engine;
 })();
@@ -797,8 +1195,242 @@ let visited=new Set(),collected=new Set();
 try{const old=JSON.parse(localStorage.getItem('hmz.walk.1'));if(old){visited=new Set(old.z);collected=new Set(old.i)}}catch{}
 function store(){try{localStorage.setItem('hmz.walk.1',JSON.stringify({z:[...visited],i:[...collected]}))}catch{}}
 function toast(s,duration=2300){const x=$('#toast');x.hidden=false;x.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.hidden=true,duration)}
-function invalidate(){dirty=true}
+function invalidate(){dirty=true;if(mode==='map')sectorStatus()}
 const edges=[],solid=[];
+// Spatial controls. No paused backdrop; every setting updates the same walk camera.
+const desk=$('#desk'),S=room.state,lights=SYS.lights,win=SYS.windows;
+const circuits=['长墙射灯','窗侧射灯','中区与横轨','顶棚灯带'],devices=['入口感应门','外开窗','器具柜','空调风叶','展厅屏幕'];
+const presets={gallery:'日常',reading:'阅画',dusk:'暖暮',night:'夜展',sun:'自然光'};
+const memory=[100,4000,100,100,100,100,100],uses=lights.map(()=>100);
+const lampSets=circuits.map((_,j)=>lights.map((l,i)=>l[1]===j?i:-1).filter(i=>i>=0));
+const shows=MUSEUM.art.filter(o=>FLOOR.high[o.id]&&!['FOYER','PREFACE','OPENING','PLAQUE'].includes(o.id));
+let tab='light',chosen=lights.findIndex(l=>l[1]===0&&l[4]>21),sashIdx=6,fanIdx=2,slideAuto=false,slideTimer=0,deviceIdx=0,perLamp=false;
+const act=(key,name,active=false,hint='')=>'<button type="button" data-ui="'+key+'" aria-pressed="'+!!active+'"'+(hint?' title="'+hint+'" aria-label="'+hint+'"':'')+'>'+name+'</button>';
+const options=(a,selected,caption)=>a.map(i=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+esc(caption(i))+'</option>').join('');
+const select=(key,label,items)=>'<select aria-label="'+label+'" data-select="'+key+'">'+items+'</select>';
+const jumpBtn=k=>act('locate.'+k,icon('scope')+'定位',false,'前往'+(devices[k]||'选中灯具'));
+const row=(label,content)=>'<section class="uirow"><span>'+label+'</span>'+content+'</section>';
+const split=(name,btn)=>'<section class="split"><strong>'+name+'</strong>'+btn+'</section>';
+const flip=(key,on,label)=>act(key,'<i></i>',on,label).replace('<button ','<button class="flip" ');
+const range=(key,name,v,lo,hi,step=1,suffix='%')=>'<label class="slider"><span>'+name+'</span><input type="range" data-range="'+key+'" aria-label="'+name+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+v+'"><output>'+v+suffix+'</output></label>';
+function powerChange(arr,index,mem){
+ if(arr[index]>0){mem[index]=arr[index];arr[index]=0}
+ else arr[index]=mem[index]||100
+}
+function showDesk(on=true){
+ if(on){
+  stop();if(document.pointerLockElement)document.exitPointerLock();document.body.classList.remove('quiet');paintDesk();
+ }else if(!mode&&ready)cv.focus({preventScroll:true});
+ desk.hidden=!on;document.body.classList.toggle('controls',on);
+ $('[data-act=desk]').setAttribute('aria-expanded',on);
+ force=dirty=true;
+}
+function paintDesk(preserve=false){
+ const scroll=preserve?$('.well')?.scrollTop||0:0,li=lights[chosen],g=li[1];
+ let section='';
+ if(tab==='light'){
+  const settings=S.env;
+  section='<div class="segments palettes">'+Object.entries(presets).map(([k,t])=>act('preset.'+k,'<i></i>'+t,k===S.preset)).join('')+'</div>'+
+  split('馆内照明',flip('env.0',settings[0]>0,'馆内照明总开关'))+
+  range('env.0','亮度',settings[0],0,150)+range('env.1','色温',settings[1],2700,6500,50,' K')+range('env.2','天光',settings[2],0,120)+
+  '<hr>'+split('灯具回路',act('individual',perLamp?'收起单灯':'单灯调节',perLamp))+
+  '<div class="circuits">'+circuits.map((name,j)=>'<div>'+flip('env.'+(j+3),settings[3+j]>0,name+'开关')+range('env.'+(j+3),name,settings[3+j],0,150)+'</div>').join('')+'</div>';
+  if(perLamp)section+='<section class="perLamp">'+row(select('lightGroup','灯具回路',options([0,1,2,3],g,i=>circuits[i]))+select('light','灯号',options(lampSets[g],chosen,i=>lights[i][0])),jumpBtn(5))+
+   row(flip('single',S.watts[chosen]>0,'所选灯具开关'),range('single','单灯',S.watts[chosen],0,150))+
+   '<p>'+(!settings[0]||!settings[g+3]?'请先打开总开关和所选回路。':'沿轨道选灯，也可抬头对准灯筒按 E。')+'</p></section>';
+  else section+='<p>点击灯筒可单独开关，也能用准星对准后按 E。</p>';
+ }else if(tab==='hardware'){
+  const device=(i,content)=>'<section class="device" data-device="'+i+'">'+split(devices[i],jumpBtn(i))+content+'</section>';
+  section=device(0,'<div class="segments">'+['auto','open','shut'].map((k,i)=>act('door.'+k,['感应','常开','关闭'][i],S.mode===k)).join('')+'</div><p id="doorReadout"></p>')+
+   device(1,row(select('win','选择窗扇',options(win.map((_,i)=>i),sashIdx,i=>'窗扇 '+win[i])),act('allwindows.1','全开')+act('allwindows.0','全关'))+range('sash','开度',S.sash[sashIdx],0,68,1,'°'))+
+   device(2,'<div class="segments">'+['左扇','右扇'].map((name,i)=>act('cab.'+i,name+(S.cab[i]?'已开':'已关'),S.cab[i])).join('')+act('cab.2',S.cab.every(Boolean)?'全部关':'全部开')+'</div>')+
+   device(3,row(select('fan','选择空调',options(S.ac.map((_,i)=>i),fanIdx,i=>'空调 '+two(i+1))),act('allfans','同步六台'))+'<div class="segments">'+['收起','定向','扫风'].map((v,i)=>act('fan.'+i,v,S.ac[fanIdx]===i)).join('')+'</div>')+
+   device(4,row(flip('tv',S.tv,'展厅屏幕开关'),select('slide','屏幕画作',options(shows.map(a=>a.id),S.slide,i=>art(i).title)))+'<div class="segments">'+act('slide.-1','上一幅')+act('autoplay',slideAuto?'停止轮播':'轮播',slideAuto)+act('slide.1','下一幅')+'</div>')+
+   '<p>交互根据场景中可见的机构模拟。图录里的画作也能投到展厅屏幕上。</p>';
+ }else{
+  section=split('渲染视图','<small>WEBGL 2</small>')+'<div class="segments">'+act('draw.0','实景',!S.drawing)+act('draw.1','结构视图',S.drawing)+'</div><p>结构视图会勾勒模型边缘，以琥珀色标出可交互部件。网格间距约 0.5 米。</p>'+
+  split('画面精度','')+'<div class="segments">'+['自动','流畅','精细'].map((v,i)=>act('quality.'+i,v,i===quality)).join('')+'</div>'+
+  row('行走起伏',flip('steady',!still,'行走起伏'))+
+  '<hr>'+split('区域模型','<small>09</small>')+'<section id="sectors">'+coverage()+'</section><p>点选可前往。基础表示部分模型仍用轻量版，精细表示该区主要模型已载入精细版。</p><hr>'+split('实时渲染','<small>LIVE</small>')+'<div class="telemetry" id="telemetry"></div><p>三角面数按本帧送入渲染器的几何统计。资源大小包含从浏览器缓存读取的场景数据。</p>';
+ }
+ desk.innerHTML='<header><span><i></i>场景控制</span><span>'+act('reset','重置场景')+act('close',icon('x'),false,'关闭控制面板')+'</span></header>'+
+  '<div class="tabs">'+[['light','bulb','灯光'],['hardware','sliders','设备'],['analysis','cube','渲染']].map(([k,i,name])=>act('tab.'+k,icon(i)+name,tab===k)).join('')+'</div><div class="well">'+section+'</div>';
+ $('.well').scrollTop=scroll;desk.querySelectorAll('input').forEach(rangePaint);telemetry()
+}
+function rangePaint(el){
+ const [type,index]=el.dataset.range.split('.');
+ el.nextElementSibling.textContent=el.value+(type==='sash'?'°':index==='1'?' K':'%');
+ el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min))*100+'%')
+}
+const sectors=[
+ ['g9','g12','k0','k1','k2','k3'],['g5','g9','g13'],['g1','g6','g13'],['g4','g1','g2','g13'],['g6','g7','g1','g2'],['g3','g8','g13'],
+ ['ywalk','yfa','ybeam','ygate','yfloor'],['ywalk','ysport','ydrain','yfloor'],['ydrain','yfloor','yfa',...Object.keys(CAMPUS.models).filter(k=>k.startsWith('tree')&&CAMPUS.models[k].lo[2]<11)]
+];
+function resources(i){
+ const keys=sectors[i];let done=0,full=0;
+ for(const id of keys){
+  const test=k=>motor.travel.has(k)||motor.scenery.has(k);
+  if(test(id)){done++;full++}else if(test('mini'+id))done++
+ }
+ const phase=done===keys.length?full===done?'精细':'基础':done?'已载 '+done+'/'+keys.length:'待载入';
+ return '<span data-phase="'+(done===keys.length?1:0)+'">'+phase+'</span>'
+}
+function coverage(){
+ return '<div class="coverage">'+names.map((name,i)=>'<button data-ui="sector.'+i+'" class="'+(i===zone?'here':'')+'">'+name+resources(i)+'</button>').join('')+'</div>'
+}
+function sectorStatus(){
+ document.querySelectorAll('[data-model]').forEach(el=>el.innerHTML=resources(+el.dataset.model));
+}
+function telemetry(){
+ const t=$('#telemetry'),q=$('#doorReadout');
+ if(q){
+  const n=Math.round(100*(1-room.angles[7]/1.5095));
+  q.textContent=(S.mode==='auto'?'靠近时自动打开':S.mode==='shut'&&n>0?'门槛处防夹保护':'手动控制')+'  ·  开度 '+n+'%';
+ }
+ if(t){
+  const section=$('#sectors'),html=coverage();
+  if(section.dataset.prev!==html){section.innerHTML=html;section.dataset.prev=html}
+ }
+ if(t)t.innerHTML=[['当前区域',names[zone]||'门廊'],['可见三角面',Number(cv.dataset.faces||0).toLocaleString()],['渲染分辨率',cv.width+' × '+cv.height],['场景资源',flow.stats()],['光照采样',cv.dataset.samples||'0'],['点亮灯具',room.response.filter(x=>x>.002).length+' / '+lights.length],['视点高度',camera.eye[1].toFixed(2)+' m'],['垂直视角',Math.round(2*Math.atan(camera.tan)/R)+'°']].map(([k,v])=>row(k,'<b>'+v+'</b>')).join('');
+}
+desk.oninput=e=>{
+ const el=e.target;if(!el.dataset.range)return;
+ const [k,n]=el.dataset.range.split('.'),value=+el.value;
+ if(k==='sash')S.sash[sashIdx]=value;
+ else if(k==='single')S.watts[chosen]=value;
+ else{S.env[n]=value;S.preset='';desk.querySelectorAll('.palettes button').forEach(b=>b.setAttribute('aria-pressed','false'))}
+ const sw=desk.querySelector('button[data-ui="'+el.dataset.range+'"]');sw?.setAttribute('aria-pressed',String(value>0));
+ rangePaint(el);dirty=true
+};
+function broadcast(id,auto=false){
+ slideAuto=auto;slideTimer=0;S.slide=id;S.tv=true;motor.display(id);dirty=true;
+}
+function advance(inc,auto=false){
+ const idx=shows.findIndex(a=>a.id===S.slide);broadcast(shows[(idx+shows.length+inc)%shows.length].id,auto)
+}
+desk.onchange=e=>{
+ const k=e.target.dataset.select;if(!k)return;const v=e.target.value;
+ if(k==='win')sashIdx=+v;
+ if(k==='fan')fanIdx=+v;
+ if(k==='light')chosen=+v;
+ if(k==='lightGroup')chosen=lampSets[+v][0];
+ if(k==='slide')broadcast(v);
+ paintDesk(true);dirty=true
+};
+function seePart(i){
+ const look=(x,z,h,P)=>{[x,z]=free(x,z);relocate(x,z,h,Math.atan2(P[0]-x,z-P[2]),Math.atan2(P[1]-h,Math.hypot(P[0]-x,P[2]-z)))};
+ if(i===0)relocate(3.737,48.2,1.55,0,.012);
+ if(i===1){
+  const p=SYS.pivots[3+sashIdx],d=sashIdx%2?-.225:.225;
+  look(10.35,p[2]+d,1.54,[8.72,1.56,p[2]+d]);
+ }
+ if(i===2)look(5.78,2.43,.73,[6.92,.485,2.335]);
+ if(i===3){const p=SYS.pivots[23+4*fanIdx];look(p[0],p[2]+1,1.72,[p[0],p[1],p[2]-.4])}
+ if(i===4)look(3.81,38.49,1.57,[3.81,1.66,40.793]);
+ if(i===5){
+  const [,group,x,y,z,dx,dy,dz]=lights[chosen];
+  look(x+.46*dx,z+.46*dz+(group===3?.36:0),2.64,[x,y,z]);
+  zoom=1.7;
+ }
+ if(innerWidth<760||innerHeight<520)showDesk(false);
+}
+function changeDoor(mode){
+ const near=Math.abs(camera.eye[2]-44.7534)<.5&&Math.abs(camera.eye[0]-3.7372)<1.88;
+ if(mode==='shut'&&near){toast('请先离开门槛，感应门会保持开启');return}
+ S.mode=mode
+}
+function channel(n){
+ powerChange(S.env,n,memory);S.preset='';if(n>=3&&S.env[n]&&!S.env[0])S.env[0]=memory[0]||100
+}
+function lamp(i){
+ const group=lights[i][1]+3;
+ if(!S.env[0]||!S.env[group]||!S.watts[i]){
+  S.env[0] ||= memory[0]||100;S.env[group] ||= memory[group]||100;S.watts[i] ||=uses[i]||100;
+ }else powerChange(S.watts,i,uses);
+ S.preset='';
+}
+function resetSetting(){
+ Object.assign(S,room.defaults());uses.fill(100);memory.fill(100);slideAuto=false;still=false;quality=0;window.allowLeaves=false;
+ motor.display('');perLamp=false;toast('已恢复初始灯光、设备和画质')
+}
+desk.onclick=e=>{
+ const b=e.target.closest('[data-ui]');if(!b)return;
+ const [k,v]=b.dataset.ui.split('.'),n=+v;
+ switch(k){
+ case 'close':showDesk(false);return;
+ case 'tab':tab=v;break;
+ case 'sector':jump(jumps[n]);showDesk(false);return;
+ case 'locate':seePart(n);return;
+ case 'preset':S.env=room.controls[v].slice();S.preset=v;S.watts.fill(100);break;
+ case 'env':channel(n);break;
+ case 'individual':perLamp=!perLamp;break;
+ case 'single':lamp(chosen);break;
+ case 'door':changeDoor(v);break;
+ case 'allwindows':S.sash.fill(68*n);break;
+ case 'cab':if(n===2)S.cab.fill(+!S.cab.every(Boolean));else S.cab[n]=1-S.cab[n];break;
+ case 'fan':S.ac[fanIdx]=n;break;
+ case 'allfans':S.ac.fill(S.ac[fanIdx]);toast('六台空调已同步');break;
+ case 'tv':if(!S.tv)broadcast(S.slide);else{S.tv=false;slideAuto=false;motor.display('')}break;
+ case 'slide':advance(n);break;
+ case 'autoplay':if(slideAuto)slideAuto=false;else broadcast(S.slide,true);break;
+ case 'draw':S.drawing=n;break;
+ case 'quality':quality=n;window.allowLeaves=quality===2;break;
+ case 'steady':still=!still;break;
+ case 'reset':resetSetting();break;
+ }
+ force=dirty=true;paintDesk(k!=='tab');
+ if(k==='individual'&&perLamp)$('.well').scrollTop=$('.well').scrollHeight
+};
+window.addEventListener('slide-error',()=>{toast('屏幕画面暂未载入，请稍后重试');slideAuto=false;if(!desk.hidden)paintDesk(true)});
+function deviceName(i){
+ if(i<=2)return (room.angles[7]>.73?'打开':'关闭')+'感应门';
+ if(i<=20)return (S.sash[i-3]?'关窗':'开窗')+' · '+win[i-3];
+ if(i<=22)return (S.cab[i-21]?'关':'开')+(i===21?'左':'右')+'柜门';
+ if(i===47)return S.tv?'关闭展厅屏幕':'点亮展厅屏幕';
+ if(i>=48&&i<=50)return '切换'+circuits[i-48];
+ if(i<60)return '调节空调风叶 · '+two(1+fanNo(i));
+ const j=i-60,l=lights[j];return (S.watts[j]&&S.env[l[1]+3]&&S.env[0]?'关灯':'开灯')+' · '+l[0]
+}
+function fanNo(i){return i>=51?i-51:Math.floor((i-23)/4)}
+function operate(i){
+ if(i<=2){changeDoor(room.angles[7]>.73?'open':'shut');if(S.mode==='open')toast('感应门常开 · 可在设备面板恢复感应')}
+ else if(i<=20){sashIdx=i-3;S.sash[sashIdx]=S.sash[sashIdx]?0:68}
+ else if(i<=22)S.cab[i-21]=1-S.cab[i-21];
+ else if(i===47){if(!S.tv)broadcast(S.slide);else{S.tv=false;slideAuto=false;motor.display('')}}
+ else if(i>=48&&i<=50){channel(i-45);toast(circuits[i-48]+(S.env[i-45]?'已开启':'已关闭'))}
+ else if(i<60){fanIdx=fanNo(i);S.ac[fanIdx]=(S.ac[fanIdx]+1)%3;toast('空调 '+two(fanIdx+1)+' · '+['收起','定向','扫风'][S.ac[fanIdx]])}
+ else{chosen=i-60;lamp(chosen);toast(lights[chosen][0]+' · '+(S.watts[chosen]?'已点亮':'已熄灭'))}
+ if(!desk.hidden)paintDesk(true);force=dirty=true;
+}
+// Sweep a walking radius against each moving leaf in plan.
+function clearSwing(x,z){
+ const cab=x>6.05&&x<7.16&&z>1.69&&z<3.12;
+ const sash=x>8.78&&x<9.61&&z<44.58;
+ if(!cab&&!sash)return [x,z];
+ let touched=false;
+ for(let i=cab?21:3;i<=(cab?22:20);i++){
+  const k=i*4,X=room.angles[k],Z=room.angles[k+2],a=room.angles[k+3];
+  if(Math.abs(Z-z)>.79||!a)continue;
+  const side=i%2?1:-1;
+  const length=cab?.405:Math.abs(SYS.panes[i-1][7]-SYS.panes[i-1][4])+.085;
+  const u=Math.sin(a)*side,v=Math.cos(a)*side;
+  const t=lim((x-X)*u+(z-Z)*v,0,length),dx=x-X-u*t,dz=z-Z-v*t,d=Math.hypot(dx,dz);
+  if(d>.00001&&d<.183){touched=true;x+=dx*(.183/d-1);z+=dz*(.183/d-1)}
+ }
+ if(!touched)return [x,z];
+ if(cab&&z>1.86&&z<3.0)x=Math.min(x,6.747);
+ return [sash?Math.max(8.9,x):x,z]
+}
+function doorCollision(x,z){
+ if(Math.abs(z-44.7534)<.212&&x>.495&&x<6.98&&Math.abs(x-3.7372)>1.5095-room.angles[7]-radius)
+  z=44.7534+(camera.eye[2]<44.7534?-.212:.212);
+ return [x,z]
+}
+function roomFrame(dt){
+ if(room.tick(dt,camera.eye))dirty=true;
+ if(slideAuto&&S.tv&&(slideTimer+=dt)>9){advance(1,true);if(!desk.hidden)paintDesk(true)}
+}
+
 function edge(x,z,a,b,w=0,kind=0){edges.push({x,z,a,b,w,kind,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2})}
 function rect(x,z,a,b,kind=0){
  solid.push([x,z,a,b]);edge(x,z,x,b,0,kind);edge(x,b,a,b,0,kind);edge(a,b,a,z,0,kind);edge(a,z,x,z,0,kind)
@@ -825,7 +1457,7 @@ function push(x,z){
   }
   if(!hit)break
  }
- return [lim(x,.285,8.36),lim(z,.305,49.375)]
+ return doorCollision(lim(x,.285,8.36),lim(z,.305,49.375))
 }
 function valid(x,z){return access(x,z)}
 function validRoom(x,z){
@@ -968,11 +1600,25 @@ function title(t){
  return art(t.k)?.title||t.k
 }
 function setTarget(t){
+ if(t?.kind==='device'&&t.index===live?.index&&t.name===live?.name)return;
  if(t===live)return;live=t;
  $('#aim').classList.toggle('found',!!t);$('#target').hidden=!t;
- $('#target span').textContent=t?'细看  '+title(t):''
+ $('#target').classList.toggle('deviceAim',t?.kind==='device');
+ $('#target use').setAttribute('href',t?.kind==='device'?'#sliders':'#zoom');
+ $('#target span').textContent=t?.kind==='device'?t.name:t?'细看  '+title(t):''
 }
-function detect(id){
+function withinReach(actor){
+ if(actor>=1&&actor<=SYS.lights.length+59&&actor!==57&&actor!==58&&actor!==59){
+  const d=actor>=60?lights[actor-60].slice(2,5):actor<=2?[3.737,1.53,44.7534]:
+    actor===47?[3.81,1.63,40.793]:actor>=51?SYS.pivots[23+4*(actor-51)]:SYS.pivots[actor];
+  if(Math.hypot(d[0]-camera.eye[0],d[1]-camera.eye[1],d[2]-camera.eye[2])<(actor<=2?5.65:actor>=60?5.8:actor===47?5.4:4.25)){
+   return true
+  }
+ }
+ return false;
+}
+function detect(id,actor){
+ if(withinReach(actor))return setTarget({kind:'device',index:actor,name:deviceName(actor)});
  const [x,h,z]=camera.eye;
  let o=items[id-1];
  if(o&&Math.hypot(x-o.pos[0],h-o.pos[1],z-o.pos[2])>(o.kind==='seat'?2.4:o.kind==='stone'?5.9:o.k==='A00'?9:6.5)*Math.sqrt(zoom))o=null;
@@ -1017,7 +1663,8 @@ function frame(now){
  const want=(innerWidth<innerHeight?.82:.615)/(focus?Math.max(zoom,2.25):zoom);
  camera.tan+=(want-camera.tan)*(1-Math.exp(-dt*16));
  const moving=speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(h-goal)>.00045;
- camera.eye=[x,h,z];
+ [x,z]=clearSwing(x,z);camera.eye=[x,h,z];
+ roomFrame(dt);
  if(moving){lastMove=now;dirty=true}
  const active=now-lastMove<220;
  if(wasMoving!==active){dirty=true;force=true;wasMoving=active}
@@ -1030,9 +1677,9 @@ function render(pick,active){
  const cap=soft?(active?256000:quality===2?2200000:1140000):quality===1?960000:quality===2?6500000:active?2073600:3540000;
  const sc=Math.min(Math.max(devicePixelRatio,active?1:1.28),Math.sqrt(cap/w/h));
  const q=motor.draw(camera,Math.round(w*sc),Math.round(h*sc),pick,!active);localId=q.near;
- if(pick)detect(q.id);hud();dirty=false;force=false;cv.dataset.view=localId;
+ if(pick)detect(q.id,q.actor);hud();cv.dataset.samples=q.probes;if(!desk.hidden)telemetry();dirty=false;force=false;cv.dataset.view=localId;
 }
-function inspect(){if(!ready||mode)return;render(true,false);if(live)reader(live);else toast('对准画作、展签、石刻或椅背，再按 E')}
+function inspect(){if(!ready||mode)return;render(true,false);if(live?.kind==='device')operate(live.index);else if(live)reader(live);else toast('请对准展品、门窗、灯具或屏幕后按 E')}
 function lockMouse(){
  if(!cv.requestPointerLock||touchable)return;
  try{const r=cv.requestPointerLock();r?.catch(()=>toast('拖动鼠标即可环视'))}catch{}
@@ -1064,8 +1711,12 @@ cv.onpointerup=e=>{
  if(e.button===2){focus=false;dirty=true;return}
  if(!drag||drag.id!==e.pointerId||mode)return;
  const tap=drag.dist<5;drag=null;
- if(tap&&e.pointerType==='mouse')lockMouse();
- if(tap&&e.pointerType==='touch'&&live)inspect();
+ if(tap){
+  const part=motor.at(e.clientX/innerWidth,e.clientY/innerHeight);
+  if(withinReach(part))return operate(part);
+  if(e.pointerType==='mouse'&&desk.hidden)lockMouse();
+  if(e.pointerType==='touch'&&live&&live.kind!=='device')inspect()
+ }
 };
 cv.onpointercancel=()=>{drag=null;focus=false;dirty=true};
 cv.onwheel=e=>{e.preventDefault();zoom=lim(zoom*Math.exp(-e.deltaY*.00153),.82,5);dirty=true};
@@ -1083,6 +1734,7 @@ function subset(){
  return items.filter(a=>a.kind===cat&&(!query||(title(a)+' '+a.k+' '+names[area(a.pos[2])]).toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>cat==='seat'||cat==='stone'?a.k.localeCompare(b.k):b.pos[2]-a.pos[2])
 }
 function open(m,t,html){
+ if(!desk.hidden)showDesk(false);
  stop();if(document.pointerLockElement)document.exitPointerLock();
  mode=m;panel.hidden=false;panel.dataset.mode=m;$('#panel h1').textContent=t;
  $('#return span').textContent=m==='read'&&fromGallery?'返回图录':'返回漫游';body.innerHTML=html;body.scrollTop=0;panel.focus({preventScroll:true})
@@ -1096,7 +1748,7 @@ function back(){
 }
 function drawMap(){const c=$('#blueprint');if(c)mapDraw(c,false)}
 function map(){
- open('map','展馆地图','<div class="inner"><small>EXPLORATION　 /　足迹 '+two(visited.size)+' / 09</small><h2>选择落脚点</h2><canvas id="blueprint" width="2280" height="1656"></canvas><div class="dest">'+names.map((n,i)=>button('jump.'+i,'<small>0'+(i+1)+'　'+(zone===i?'当前位置':visited.has(i)?'到过':'未到达')+'</small><span>'+n+'</span>')).join('')+'</div><p class="text">点击平面图上的空地自由落脚，或按数字键 1 至 9 前往馆内及庭院。金色箭头表示你的位置与朝向，橙色圆点表示已细看的书画。</p></div>');
+ open('map','展馆地图','<div class="inner"><small>EXPLORATION　 /　足迹 '+two(visited.size)+' / 09</small><h2>选择落脚点</h2><canvas id="blueprint" width="2280" height="1656"></canvas><div class="dest">'+names.map((n,i)=>button('jump.'+i,'<small>0'+(i+1)+'　'+(zone===i?'当前位置':visited.has(i)?'到过':'未到达')+'</small><span>'+n+'</span><b data-model="'+i+'">'+resources(i)+'</b>')).join('')+'</div><p class="text">各区显示主要模型的载入状态，行走时会继续补充精细模型与光照。点击平面图上的空地自由落脚，或按数字键 1 至 9 前往馆内及庭院。金色箭头表示你的位置与朝向，橙色圆点表示已细看的书画。</p></div>');
  drawMap();
  $('#blueprint').onclick=e=>{
   let b=e.currentTarget.getBoundingClientRect(),z=26.2-(e.clientX-b.x-b.width/2)*57/b.width,x=14.65+(e.clientY-b.y-b.height/2)*57/b.width;
@@ -1140,7 +1792,7 @@ function reader(o,idx=0){
 
  }
  const [label,src]=options[idx];const readyTitle=title(o);
- open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><small id="photoStat">读取高清图…</small><img id="photo" alt="'+esc(readyTitle)+'">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div><p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
+ open('read',labelNames[o.kind],'<div class="reader"><div class="viewer"><small id="photoStat">读取高清图…</small><img id="photo" alt="'+esc(readyTitle)+'">'+button('prev',icon('back'),'pager')+button('next',icon('back'),'pager next')+'<div class="zoomtools">'+button('minus','−')+button('reset','适应窗口')+button('plus','＋')+'</div></div><div class="bio"><small>'+zoneTxt+'　 /　 '+k+'</small><h2>'+esc(readyTitle)+'</h2><div class="switcher">'+options.map(([n],j)=>button('photo.'+j,n,j===idx?'active':'')).join('')+'</div><p>'+esc(note)+'</p><div class="tools">'+button('go',icon('pin')+'前往现场','em')+(o.kind==='art'&&shows.some(s=>s.id===k)?button('cast','投到展厅屏幕'):'')+'</div><p>滚轮或双指放大，拖动查看局部。<br>按 ← → 切换，Esc 返回漫游。</p></div></div>');
  const box=$('.viewer'),img=$('#photo');let scale=1,x=0,y=0;let touches=new Map();
  function fix(){const X=Math.max(0,(img.clientWidth*scale-box.clientWidth*.86)/2),Y=Math.max(0,(img.clientHeight*scale-box.clientHeight*.8)/2);x=lim(x,-X,X);y=lim(y,-Y,Y);img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'}
  scalePhoto=(s,dx=0,dy=0)=>{const sc=s?lim(scale*s,1,22):1;x=dx+(x-dx)*sc/scale;y=dy+(y-dy)*sc/scale;scale=sc;fix()};
@@ -1161,8 +1813,8 @@ function reader(o,idx=0){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=[['前后左右','W A S D'],['加速','Shift'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['细看准星处的物件','E'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
- open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">靠近展品时会载入细节。查看作品后，点「原尺寸图」可加载馆内存档图。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
+ const keys=[['前后左右','W A S D'],['加速','Shift'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">靠近展品时会载入细节。查看作品后，点「原尺寸图」可加载馆内存档图。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
  try{
@@ -1172,6 +1824,8 @@ async function full(){
 function action(command){
  const [a,b,c]=command.split('.');
  switch(a){
+ case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
+ case 'cast':broadcast(cur.k);seePart(4);tab='hardware';toast('已投到展厅屏幕，可按 L 换画');break;
  case 'return':back();break;
  case 'close':resume();break;
  case 'map':map();break;
@@ -1200,10 +1854,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||!ready)return;
  if(e.code==='Escape'){
-  if(mode){e.preventDefault();resume()}else if(!lock){document.body.classList.remove('quiet');zoom=1;dirty=true}
+  if(!desk.hidden){showDesk(false);e.preventDefault()}else if(mode){e.preventDefault();resume()}else if(!lock){document.body.classList.remove('quiet');zoom=1;dirty=true}
   return
  }
- if(e.target.tagName==='INPUT')return;
+ if(e.code==='KeyL'&&!e.repeat&&!mode){showDesk(desk.hidden);return}
+ if(['INPUT','SELECT'].includes(e.target.tagName)&&(!desk.hidden&&/^Arrow|^Home|^End/.test(e.code)||mode))return;
  let k=e.code;
  if(mode==='read'&&['ArrowLeft','ArrowRight'].includes(k)){cycle(k==='ArrowLeft'?-1:1);return}
  if(k==='KeyF'&&!e.repeat){e.preventDefault();full();return}
@@ -1222,7 +1877,7 @@ window.addEventListener('keydown',e=>{
  case 'Home':e.preventDefault();jump('entry');break;
  case 'KeyE':inspect();break;
  case 'KeyP':action('quality');break;
- case 'KeyH':document.body.classList.toggle('quiet');break;
+ case 'KeyH':if(!desk.hidden)showDesk(false);document.body.classList.toggle('quiet');break;
  case 'Digit0':zoom=1;dirty=true;break;
  case 'Equal':zoom=lim(zoom*1.3,.82,5);dirty=true;break;
  case 'Minus':zoom=lim(zoom/1.3,.82,5);dirty=true;break;
@@ -1230,7 +1885,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 function fallback(e){
- ready=false;$('#cover').hidden=true;
+ ready=false;desk.hidden=true;$('#cover').hidden=true;
  const msg=e.status===403?'资源访问被拒绝，请在普通浏览窗口打开网页并允许发送网站来源。':'请确认网络畅通，浏览器已开启图形加速并支持 WebGL 2。';
  open('fallback','无法载入漫游','<div class="inner"><h2>黄苗子艺术馆</h2><p class="text">'+msg+'</p><p class="text">'+esc(String(e).slice(0,130))+'</p></div>');
  $('#panel>header').innerHTML='<span>未载入三维场景</span><a href="" class="pill">重新打开</a>';
@@ -1240,12 +1895,12 @@ async function init(){
  try{
   motor=makeWalk(cv,invalidate);soft=motor.soft;
   cv.onwebglcontextlost=e=>{e.preventDefault();fallback('图形设备连接中断')};
-  await motor.start(camera.eye,v=>{$('#load b').style.width=(6+94*v)+'%';$('#loadmsg').textContent=(v<.25?'准备展馆':v<.8?'载入场景':'校准光影')+'　'+Math.round(6+94*v)+'%'});
+  room.tick(.1,camera.eye);await motor.start(camera.eye,()=>{});
   ready=true;force=true;
   const route=location.hash.slice(1).split('/');
   if(jumps.includes(route[0]))jump(route[0]);
   if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
-  render(true,false);requestAnimationFrame(frame);
+  flow.finish();render(true,false);requestAnimationFrame(frame);
   $('#cover').className='done';setTimeout(()=>$('#cover').hidden=true,500);
   cv.focus({preventScroll:true});document.body.dataset.ready='1';
  }catch(e){fallback(e)}
