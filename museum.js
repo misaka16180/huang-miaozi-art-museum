@@ -1925,10 +1925,12 @@ const feeds=[
  {name:'尽端 · 书案',lens:[7.09,2.64,2.14],eye:[6.84,2.59,2.38],yaw:-2.45,pitch:-.31}
 ];
 let watching=-1,visitor=null,scope=false,beforeScope=1,pace=1,rush=1.9,picked3D=true,customView=null,previousTap=-1e4,boost='',padBoost=false,joystickUp=-1e4;
-let lookGain=1,moveSize=1,floatingPad=true;
+let lookGain=1,moveSize=1,floatingPad=true,spreadKeys=false,keyLabels=false,hudOpacity=.90;
 const readSetting=()=>{
  try{
   const v=JSON.parse(localStorage.getItem('hmz.tools.1')||'{}');
+  if(Number.isFinite(v.hudOpacity))hudOpacity=lim(v.hudOpacity,.4,1);
+  spreadKeys=v.spreadKeys===true;keyLabels=v.keyLabels===true;
   if(Number.isFinite(v.lookGain))lookGain=lim(v.lookGain,.4,2.1);
   if(Number.isFinite(v.moveSize))moveSize=lim(v.moveSize,.82,1.25);
   if(typeof v.floatingPad==='boolean')floatingPad=v.floatingPad;
@@ -1939,20 +1941,35 @@ const readSetting=()=>{
  }catch{}
 };
 readSetting();
-function saveTools(){try{localStorage.setItem('hmz.tools.1',JSON.stringify({pace,rush,lookGain,moveSize,floatingPad,radar:picked3D,cam:customView}))}catch{}}
+function saveTools(){try{localStorage.setItem('hmz.tools.1',JSON.stringify({pace,rush,lookGain,moveSize,floatingPad,spreadKeys,keyLabels,hudOpacity,radar:picked3D,cam:customView}))}catch{}}
+function applyHandSettings(){
+ sizePad();saveTools();
+ for(const el of document.querySelectorAll('.handSet [data-act^="hand."]')){
+  const chosen=el.dataset.act==='hand.'+(+spreadKeys);
+  el.setAttribute('aria-pressed',String(chosen))
+ }
+ const labels=$('.handSet [data-act=captions]');
+ if(labels)labels.setAttribute('aria-pressed',String(keyLabels));
+ const opacity=$('#hudOpacity');
+ if(opacity)opacity.nextElementSibling.textContent=Math.round(100*hudOpacity)+'%'
+}
 function gearMenu(){
  const machines=feeds.map((a,i)=>button('feed.'+i,icon('cam')+'<span><small>CAM　'+two(i+1)+'</small>'+a.name+'</span>'+icon('arrow'),'feedCard')).join('');
  const slider=(id,label,value,lo,hi,step)=>'<label class="kitRange"><span>'+label+'</span><input type="range" aria-label="'+label+'" id="'+id+'" value="'+value+'" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>';
+ const diagram=spread=>'<svg class="diagram" viewBox="0 0 80 42" aria-hidden="true"><rect x="2" y="2" width="76" height="38" rx="7"/><path d="M35 21h10m-5-5v10" opacity=".55"/><circle cx="15" cy="27" r="7"/><g fill="currentColor" stroke="none"><circle cx="65" cy="30" r="4"/>'+(spread?'<circle cx="22" cy="11" r="4"/><circle cx="66" cy="11" r="4.5"/>':'<circle cx="54" cy="29" r="4"/><circle cx="67" cy="18" r="4.5"/>')+'</g></svg>';
+ const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+'</div>':'';
  const thumb=mobileLayout()?
   slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
   '<div class="modes">'+button('padMode.1','浮动摇杆',floatingPad?'lit':'')+button('padMode.0','固定摇杆',!floatingPad?'lit':'')+'</div>':'';
- const section='<section><small>01　/　移动</small><h2>脚步与视野</h2>'+slider('pace','行走速度',pace,.45,2,.05)+slider('rush','加速倍率',rush,1.25,2.5,.05)+
+ const section='<section><small>01　/　移动</small><h2>脚步与视野</h2>'+hands+slider('pace','行走速度',pace,.45,2,.05)+slider('rush','加速倍率',rush,1.25,2.5,.05)+
  '<div class="modes">'+[['慢行',.55],['漫游',1],['快走',1.55]].map(([v,m])=>button('paceSet.'+Math.round(m*100),v,Math.abs(pace-m)<.022?'lit':'')).join('')+button('paceSet.0','还原')+'</div>'+
- thumb+'<p>'+(mobileLayout()?'左下起手走动，上推越过外圈冲刺。点「自动跑」后可以松手，再点一次或拨动摇杆即可停下。右手拖动环视，按住变焦键可边放大边转向。':'连续按两次 W 或 ↑，第二次按住即可加速。松开恢复，按住 Shift 也可加速。')+'</p><div class="toolButtons">'+(mobileLayout()?button('exit',icon(beyondDoor()?'enter9':'out')+(beyondDoor()?'入馆':'出馆'))+button('quality',icon('view')+'前往庭院')+button('help',icon('help')+'操作与画质')+button('intro',icon('play9')+'展厅放映'):'')+button('lens',icon('zoom')+(scope?'收起望远镜':(mobileLayout()?'望远镜':'望远镜　O')))+button('light',icon('bulb')+(S.torch?'关闭随身灯':(mobileLayout()?'随身灯':'随身灯　B')))+button('toggleRadar',icon('map')+(picked3D?'小地图 · 实景':'小地图 · 平面'))+button('openjobs',icon('signal')+'传输明细')+'</div></section>';
+ thumb+'<p>'+(mobileLayout()?'左手移动，右手转向。点摇杆上方的奔跑图标自动跑，再点或拨动摇杆停下。两种布局都支持同时操作。选「多指分区」时，左上按住变焦，右上点按跳跃。':'连续按两次 W 或 ↑，第二次按住即可加速。松开恢复，按住 Shift 也可加速。')+'</p><div class="toolButtons">'+(mobileLayout()?button('exit',icon(beyondDoor()?'enter9':'out')+(beyondDoor()?'入馆':'出馆'))+button('quality',icon('view')+'前往庭院')+button('help',icon('help')+'操作与画质')+button('intro',icon('play9')+'展厅放映'):'')+button('lens',icon('zoom')+(scope?'收起望远镜':(mobileLayout()?'望远镜':'望远镜　O')))+button('light',icon('bulb')+(S.torch?'关闭随身灯':(mobileLayout()?'随身灯':'随身灯　B')))+button('toggleRadar',icon('map')+(picked3D?'小地图 · 实景':'小地图 · 平面'))+button('openjobs',icon('signal')+'传输明细')+'</div></section>';
  const cameras='<section><small>02　/　机位</small><h2>模拟监控</h2><div class="feeds">'+machines+'</div><p>取自模型中三处摄像头的位置。拖动转向，可用加减键变焦。所有画面均在本机渲染。</p><div class="portableCam">'+button('plant',icon('pin')+(customView?'移到当前位置':'放置便携相机'))+(customView?button('feed.3','查看机位'): '')+'</div></section>';
  open('gear','探索工具','<div class="kit">'+section+cameras+'</div>');
  const update=()=>{
   if(thumb){
+   hudOpacity=+$('#hudOpacity').value;
+   $('#hudOpacity').nextElementSibling.textContent=Math.round(100*hudOpacity)+'%';
    lookGain=+$('#lookGain').value;moveSize=+$('#moveSize').value;
    $('#lookGain').nextElementSibling.textContent=Math.round(lookGain*100)+'%';
    $('#moveSize').nextElementSibling.textContent=Math.round(moveSize*100)+'%';
@@ -2287,7 +2304,8 @@ function fitFrame(){
   const o=framing,dist=Math.hypot(...o.pos.map((v,i)=>v-camera.eye[i]));
   if(!o.w||!o.h)return;
   const safe=mobileLayout()?lim(1-128/innerHeight,.57,.8):.81;
-  const fit=Math.min(aspect*(mobileLayout()?.86:.88)/o.w,safe/o.h)*2*dist*t;
+  const span=mobileLayout()?(aspect<1&&innerHeight<656?.72:.86):.88;
+  const fit=Math.min(aspect*span/o.w,safe/o.h)*2*dist*t;
   zoom=lim(fit,aspect<1?.48:.82,o.k==='P6b1'?3:1.55)
  }
  camera.tan=t/zoom;force=dirty=true
@@ -2754,7 +2772,8 @@ function setTarget(t){
  $('#aim').classList.toggle('found',!!t);$('#target').hidden=!t;
  $('#target').classList.toggle('deviceAim',t?.kind==='device');
  $('#target').classList.toggle('artAim',t?.kind==='art');
- $('#target use').setAttribute('href',t?.kind==='device'?'#sliders':'#zoom');
+ const deviceIcon=t?.index<=2?'go12':t?.index>=500?'cam':t?.index>=60&&t.index<246?'bulb':'sliders';
+ $('#target use').setAttribute('href','#'+(t?.kind==='device'?deviceIcon:'zoom'));
  $('#target span').textContent=t?.kind==='device'?t.name:t?'细看  '+title(t):''
 }
 function withinReach(actor){
@@ -2809,6 +2828,7 @@ function stop(){
 function stance(){
  const low=viewHeight<1.08;
  $('#touchBtns button span').textContent=low?'起身':'蹲下';
+ $('#touchBtns button use').setAttribute('href',low?'#stand12':'#bend');
  $('#touchBtns button').setAttribute('aria-pressed',String(low))
 }
 function crouch(){framing=null;cruise(false);viewHeight=viewHeight<1.08?1.58:.69;dirty=true;stance()}
@@ -3007,7 +3027,17 @@ cv.onwheel=e=>{e.preventDefault();framing=null;zoom=lim(zoom*Math.exp(-e.deltaY*
 // may pick an item. A pinch, a cancelled gesture or the end of a run never picks.
 const pad=$('#touchMove'),nub=pad.querySelector('span'),paceKey=$('#cruise'),fingers=new Map();
 let walkingFinger=null,autoRun=false,rapidPad=false,aimFinger=null,blockedFor=0;
-function sizePad(){document.documentElement.style.setProperty('--wheel',Math.round(114*moveSize)+'px')}
+const actionKeys=[...document.querySelectorAll('#touchBtns button')];
+// Scene touches take part in a pinch. Each action button can have a different
+// pointer, independently of the stick or the number of fingers on the canvas.
+function sceneTouches(){return [...fingers.values()].filter(p=>!p.control)}
+function sizePad(){
+ const root=document.documentElement;
+ root.style.setProperty('--wheel',Math.round(114*moveSize)+'px');
+ root.style.setProperty('--key-opacity',hudOpacity);
+ document.body.classList.toggle('spreadKeys',spreadKeys);
+ document.body.classList.toggle('keyLabels',keyLabels)
+}
 sizePad();
 function cruise(on){
  if(on===autoRun)return;
@@ -3015,6 +3045,8 @@ function cruise(on){
  autoRun=on;blockedFor=0;
  paceKey.setAttribute('aria-pressed',String(on));
  paceKey.querySelector('b').textContent=on?'停止':'自动跑';
+ paceKey.setAttribute('aria-label',on?'停止自动跑':'自动跑');
+ paceKey.querySelector('use').setAttribute('href',on?'#halt12':'#dash12');
  if(on)leaving=0;
  dirty=true
 }
@@ -3022,11 +3054,11 @@ function endMove(cancel=false){
  if(!walkingFinger)return;
  joystickUp=(!cancel&&stick[1]<-.34)?performance.now():-1e4;
  walkingFinger=null;rapidPad=padBoost=false;stick=[0,0];
- pad.style.transform=nub.style.transform='';pad.classList.remove('boost','held')
+ pad.style.transform=nub.style.transform='';pad.classList.remove('boost','held','tilt')
 }
 function resetThumbs(){
  endMove(true);cruise(false);fingers.clear();aimFinger=null;focus=false;
- for(const el of document.querySelectorAll('#touchBtns .held'))el.classList.remove('held')
+ for(const el of actionKeys)el.classList.remove('held')
 }
 function drive(e){
  const p=walkingFinger;
@@ -3040,6 +3072,8 @@ function drive(e){
  if(dy>0)rapidPad=false;
  padBoost=stick[1]<-.55&&(rapidPad||-dy>p.r*(padBoost?1.09:1.54));
  pad.classList.toggle('boost',padBoost);
+ pad.classList.toggle('tilt',gain>.05);
+ if(gain>.05)pad.style.setProperty('--angle',Math.atan2(dx,-dy)+'rad');
  const t=Math.min(1,p.r/Math.max(.001,dist));
  nub.style.transform='translate3d('+dx*t+'px,'+dy*t+'px,0)';
  if(gain>0){leaving=0;framing=null}
@@ -3048,7 +3082,7 @@ function beginMove(e){
  if(walkingFinger||watching>=0||!ready||mode||!desk.hidden)return;
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
  const wasAuto=autoRun;
- cruise(false);for(const finger of fingers.values())finger.moved=true;
+ cruise(false);for(const finger of fingers.values())finger.noTap=true;
  const rect=pad.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
  const outside=e.currentTarget===cv;
  let x=cx,y=cy;
@@ -3060,21 +3094,31 @@ function beginMove(e){
  walkingFinger={id:e.pointerId,x,y,r:rect.width*.316,tap:outside&&!fingers.size&&!wasAuto,at:performance.now()};pad.classList.add('held');drive(e)
 }
 function beginLook(e,control=''){
- if(fingers.size>=2)return;
+ if(fingers.has(e.pointerId))return false;
+ if(control){
+  for(const finger of fingers.values())if(finger.control===control)return false
+ }else if(sceneTouches().length>=2)return false;
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
  const x=e.clientX,y=e.clientY;
  if(walkingFinger)walkingFinger.tap=false;
  const p={x,y,sx:x,sy:y,at:performance.now(),control,moved:false,noTap:!!walkingFinger||!!control};
  if(fingers.size)for(const q of fingers.values())p.noTap=q.noTap=true;
- fingers.set(e.pointerId,p)
+ fingers.set(e.pointerId,p);return true
 }
 function lookMove(e){
  if(e.pointerId===walkingFinger?.id)return drive(e);
  const p=fingers.get(e.pointerId);if(!p||mode)return;
  const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
- if(fingers.size===2&&!p.control){
-  const other=[...fingers.values()].find(q=>q!==p);
-  if(!other.control){
+ if(fingers.size>1){
+  const scene=sceneTouches();
+  // When the free thumb is steering, running a finger over a button must not add
+  // a second yaw delta. A single action key can still be dragged to turn.
+  if(p.control&&(scene.length||[...fingers.values()].some(q=>q!==p&&q.steering))){
+   if(Math.hypot(x-p.sx,y-p.sy)>5)p.moved=true;
+   p.x=x;p.y=y;return
+  }
+  if(!p.control&&scene.length===2){
+   const other=scene.find(q=>q!==p);
    const from=Math.max(18,Math.hypot(other.x-p.x,other.y-p.y));
    const to=Math.max(18,Math.hypot(other.x-x,other.y-y));
    zoom=lim(zoom*to/from,scope||watching>=0?1:Math.min(.82,zoom),5);
@@ -3084,6 +3128,8 @@ function lookMove(e){
  }
  if(!p.moved&&Math.hypot(x-p.sx,y-p.sy)<(p.control?3:5))return;
  p.moved=true;p.x=x;p.y=y;
+ if(p.control)p.steering=true;
+ if(!p.control&&aimFinger!=null){const aim=fingers.get(aimFinger);if(aim)aim.moved=true}
  // Constant angular sensitivity at a given field of view, including after rotating the phone.
  const rate=lookGain*2.05/lim(Math.min(innerWidth,innerHeight),320,600);
  rotate(dx,dy*.86,rate*(focus?.54:1))
@@ -3125,13 +3171,14 @@ pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=endLook;
 cv.onlostpointercapture=endLook;
 // Fire on press, not after lifting the thumb. The same thumb can continue
 // dragging to turn in the air, or hold the magnifier to aim then release it.
-for(const btn of document.querySelectorAll('#touchBtns button')){
+for(const btn of actionKeys){
  let lastPress=-1e4;
  btn.onpointerdown=e=>{
-  if(e.pointerType!=='touch'||mode||!ready||fingers.size>=2)return;
+  if(e.pointerType!=='touch'||mode||!ready||watching>=0||scope||!desk.hidden)return;
   lastPress=performance.now();
   const a=btn.dataset.act;
-  beginLook(e,a);btn.classList.add('held');
+  if(!beginLook(e,a))return;
+  btn.classList.add('held');
   if(a==='zoom'){aimFinger=e.pointerId;focus=true;dirty=true}
   else action(a)
  };
@@ -3538,7 +3585,7 @@ function reader(o,idx=0,saved=null){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['冲刺','上推越过摇杆外圈'],['自动前进','点自动跑，再点停止'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text keyboardOnly">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text keyboardOnly">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，进入细看后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
 async function full(){
@@ -3552,6 +3599,9 @@ function action(command){
  switch(a){
  case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
+ case 'hand':spreadKeys=b==='1';applyHandSettings();break;
+ case 'captions':keyLabels=!keyLabels;applyHandSettings();break;
+ case 'defaultHand':spreadKeys=keyLabels=false;hudOpacity=.90;$('#hudOpacity').value=hudOpacity;applyHandSettings();break;
  case 'padMode':floatingPad=b==='1';saveTools();for(const el of document.querySelectorAll('[data-act^="padMode."]'))el.classList.toggle('lit',el.dataset.act===command);break;
  case 'cruise':if(ready&&!mode&&!walkingFinger&&watching<0)cruise(!autoRun);break;
  case 'intro':resume();playIntro(true);break;
