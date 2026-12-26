@@ -982,3 +982,83 @@ body.controls #stream,body.controls #warning{display:none}
  #hud #touchBtns{--baseX:calc(var(--sr) + 27px)}
  #moveDock{left:calc(var(--sl) + 37px)}
 }
+
+/* A one-visit welcome, outside the thumb paths. */
+#hud #welcome13{
+ position:absolute;left:50%;top:calc(var(--st,0px) + clamp(112px,17vh,178px));transform:translateX(-50%);
+ width:min(338px,calc(100vw - 32px));padding:17px 17px 13px;
+ font:400 13px/1.56 var(--ui);letter-spacing:normal;pointer-events:none;
+ background:linear-gradient(120deg,#19201ff5,#1a1a1aec);color:#fff9ed;
+ border:1px solid #fff0ce45;border-radius:16px;box-shadow:0 12px 32px #070d1045,inset 0 1px #ffffff0d;
+ backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);text-shadow:none;
+ z-index:9;animation:welcomeIn13 .25s ease both
+}
+.hint13{display:flex;align-items:center;gap:15px}
+.hint13 small{display:block;font-size:11px;letter-spacing:.2em;color:#ecd09d;margin-bottom:3px}
+.hint13 strong{display:block;font:600 18px/1.35 var(--font);letter-spacing:.04em}
+.hint13 p{font-size:12px;color:#e1dbd1;line-height:1.65;margin:5px 0 0}
+#hud .turn13{width:45px;height:45px;flex:none;color:#f2d196;stroke-width:1.8;overflow:visible}
+.turn13 g{transform-origin:center;animation:turnPhone13 3.4s ease-in-out 3}
+.hintActions13{display:flex;align-items:center;gap:8px;margin-top:13px}
+#hud #welcome13 button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;font:550 14px/1.2 var(--ui);border-radius:10px;min-width:0;letter-spacing:.04em;padding:0 9px;touch-action:manipulation}
+#hud #hintFull13{background:#f0d5a0;color:#26241c}
+#hud #later13{color:#eee7d9;border:1px solid #dfd3bb4a}
+#hud #welcome13 button:active{opacity:.76;transform:scale(.97)}
+#hud #welcome13 button svg{width:17px;height:17px}
+#hud #later13 svg{display:none}
+#hud #welcome13[data-pose=wide]{top:calc(var(--st,0px) + 66px);display:flex;width:max-content;max-width:calc(100vw - 140px);align-items:center;padding:6px 5px 6px 16px;gap:16px;border-radius:14px}
+#hud [data-pose=wide] :is(small,.turn13,#later13 span){display:none}
+#hud [data-pose=wide] #later13 svg{display:block}
+#hud [data-pose=wide] .hintActions13{margin:0;gap:1px}
+#hud [data-pose=wide] .hint13 strong{font:600 14px/1.55 var(--ui);letter-spacing:.1em}
+#hud [data-pose=wide] .hint13 p{font-size:11px;line-height:1.45;margin:0}
+#hud #welcome13[data-pose=wide] button{flex:none;font-size:13px}
+#hud #welcome13[data-pose=wide] #later13{width:42px;border:0}
+#world:has(#welcome13:not([hidden]))~#stream{display:none}
+body:has(#warning:not([hidden])) #hud #welcome13,.projecting #hud #welcome13,body.controls #hud #welcome13,body.scoped #hud #welcome13{display:none}
+#hud nav #full[aria-pressed=true]{color:#ffe0ab}
+body.lite13 #hud :is(#brand,#compass,#where,nav button:not(#full),nav i,#guide){display:none}
+body.lite13 #hud nav{margin-left:auto}
+body.lite13 #hud nav #full:before{display:none}
+body.lite13 #hud nav #full .phoneOnly{display:block}
+.handSet .reopen13{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;background:#f1d3920a;border:1px solid #f1d39235;border-radius:8px;min-height:42px;color:#f5d9a5}
+.reopen13 svg{height:17px;width:17px}
+@keyframes welcomeIn13{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes turnPhone13{0%,13%,100%{transform:rotate(0)}44%,78%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#hud #welcome13,.turn13 g{animation:none}}
+@media (orientation:portrait) and (max-height:713px), (orientation:portrait) and (max-width:360px){
+ #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 106px);padding:11px 14px 10px}
+ .hint13 strong{font-size:16px}.hint13 p{font-size:11px;line-height:1.5;margin:3px 0 0}.hintActions13{margin-top:8px}
+ #hud .turn13{width:36px;height:36px}
+}
+@media (orientation:portrait){
+ .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 96px);padding:10px 12px;width:min(294px,100vw - 32px)}
+ .spreadKeys #hud #welcome13 .hint13 p{display:none}
+ .spreadKeys #hud #welcome13 .hint13{justify-content:center;gap:8px}
+ .spreadKeys #hud #welcome13 .turn13{width:30px;height:30px}
+ .spreadKeys #hud #welcome13 strong{font-size:15px}
+ .spreadKeys #hud #welcome13 small{display:none}
+ .spreadKeys #hud #welcome13 .hintActions13{justify-content:center;margin-top:4px}
+ .spreadKeys #hud #welcome13 button{font-size:12px;max-width:101px}
+}
+@media (orientation:portrait) and (max-width:390px){
+ .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 111px);width:calc(100vw - 166px);padding-inline:6px}
+ .spreadKeys #hud #welcome13 .hint13 .turn13{display:none}
+ .spreadKeys #hud #welcome13 strong{font-size:13px}
+ .spreadKeys #hud #welcome13 .hintActions13{flex-direction:column;gap:0}
+ .spreadKeys #hud #welcome13 button{width:100%;max-width:130px;min-height:38px}
+ .spreadKeys #hud #welcome13 #later13{border:0}
+}
+@media (orientation:landscape) and (max-width:680px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{gap:3px;padding:3px 2px 3px 10px}
+ .spreadKeys #hud #welcome13[data-pose=wide] p{display:none}
+ .spreadKeys #hud #welcome13[data-pose=wide] strong{font-size:12px;letter-spacing:0}
+}
+
+@media (orientation:landscape) and (max-width:775px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 30px);gap:7px}
+ .spreadKeys #hud #toast{max-width:37vw;left:calc(50% + 30px);font-size:11px;pointer-events:none}
+}
+@media (orientation:landscape) and (max-width:600px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 22px)}
+}

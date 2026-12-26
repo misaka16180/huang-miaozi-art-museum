@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EIvTLPhs98vHI4xfai543Vg1toeuv88GVTE1U7x4D4A='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T1zbZNSdEp3ACeyiM0NxQ9NK+/j7Ok9kUn6WaKlbcxQ='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src data: blob: https://huangmiaozi.cn-nb2.rains3.com; media-src https://huangmiaozi.cn-nb2.rains3.com; connect-src https://huangmiaozi.cn-nb2.rains3.com; font-src https://huangmiaozi.cn-nb2.rains3.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="走进中山市烟洲中学黄苗子艺术馆，在书画、石刻和庭院间自由漫游。">
 <meta name="theme-color" content="#191610">
 <link rel="canonical" href="https://misaka16180.github.io/huang-miaozi-art-museum/">
@@ -996,6 +996,86 @@ body.controls #stream,body.controls #warning{display:none}
  #hud #touchBtns{--baseX:calc(var(--sr) + 27px)}
  #moveDock{left:calc(var(--sl) + 37px)}
 }
+
+/* A one-visit welcome, outside the thumb paths. */
+#hud #welcome13{
+ position:absolute;left:50%;top:calc(var(--st,0px) + clamp(112px,17vh,178px));transform:translateX(-50%);
+ width:min(338px,calc(100vw - 32px));padding:17px 17px 13px;
+ font:400 13px/1.56 var(--ui);letter-spacing:normal;pointer-events:none;
+ background:linear-gradient(120deg,#19201ff5,#1a1a1aec);color:#fff9ed;
+ border:1px solid #fff0ce45;border-radius:16px;box-shadow:0 12px 32px #070d1045,inset 0 1px #ffffff0d;
+ backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);text-shadow:none;
+ z-index:9;animation:welcomeIn13 .25s ease both
+}
+.hint13{display:flex;align-items:center;gap:15px}
+.hint13 small{display:block;font-size:11px;letter-spacing:.2em;color:#ecd09d;margin-bottom:3px}
+.hint13 strong{display:block;font:600 18px/1.35 var(--font);letter-spacing:.04em}
+.hint13 p{font-size:12px;color:#e1dbd1;line-height:1.65;margin:5px 0 0}
+#hud .turn13{width:45px;height:45px;flex:none;color:#f2d196;stroke-width:1.8;overflow:visible}
+.turn13 g{transform-origin:center;animation:turnPhone13 3.4s ease-in-out 3}
+.hintActions13{display:flex;align-items:center;gap:8px;margin-top:13px}
+#hud #welcome13 button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;font:550 14px/1.2 var(--ui);border-radius:10px;min-width:0;letter-spacing:.04em;padding:0 9px;touch-action:manipulation}
+#hud #hintFull13{background:#f0d5a0;color:#26241c}
+#hud #later13{color:#eee7d9;border:1px solid #dfd3bb4a}
+#hud #welcome13 button:active{opacity:.76;transform:scale(.97)}
+#hud #welcome13 button svg{width:17px;height:17px}
+#hud #later13 svg{display:none}
+#hud #welcome13[data-pose=wide]{top:calc(var(--st,0px) + 66px);display:flex;width:max-content;max-width:calc(100vw - 140px);align-items:center;padding:6px 5px 6px 16px;gap:16px;border-radius:14px}
+#hud [data-pose=wide] :is(small,.turn13,#later13 span){display:none}
+#hud [data-pose=wide] #later13 svg{display:block}
+#hud [data-pose=wide] .hintActions13{margin:0;gap:1px}
+#hud [data-pose=wide] .hint13 strong{font:600 14px/1.55 var(--ui);letter-spacing:.1em}
+#hud [data-pose=wide] .hint13 p{font-size:11px;line-height:1.45;margin:0}
+#hud #welcome13[data-pose=wide] button{flex:none;font-size:13px}
+#hud #welcome13[data-pose=wide] #later13{width:42px;border:0}
+#world:has(#welcome13:not([hidden]))~#stream{display:none}
+body:has(#warning:not([hidden])) #hud #welcome13,.projecting #hud #welcome13,body.controls #hud #welcome13,body.scoped #hud #welcome13{display:none}
+#hud nav #full[aria-pressed=true]{color:#ffe0ab}
+body.lite13 #hud :is(#brand,#compass,#where,nav button:not(#full),nav i,#guide){display:none}
+body.lite13 #hud nav{margin-left:auto}
+body.lite13 #hud nav #full:before{display:none}
+body.lite13 #hud nav #full .phoneOnly{display:block}
+.handSet .reopen13{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;background:#f1d3920a;border:1px solid #f1d39235;border-radius:8px;min-height:42px;color:#f5d9a5}
+.reopen13 svg{height:17px;width:17px}
+@keyframes welcomeIn13{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes turnPhone13{0%,13%,100%{transform:rotate(0)}44%,78%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#hud #welcome13,.turn13 g{animation:none}}
+@media (orientation:portrait) and (max-height:713px), (orientation:portrait) and (max-width:360px){
+ #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 106px);padding:11px 14px 10px}
+ .hint13 strong{font-size:16px}.hint13 p{font-size:11px;line-height:1.5;margin:3px 0 0}.hintActions13{margin-top:8px}
+ #hud .turn13{width:36px;height:36px}
+}
+@media (orientation:portrait){
+ .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 96px);padding:10px 12px;width:min(294px,100vw - 32px)}
+ .spreadKeys #hud #welcome13 .hint13 p{display:none}
+ .spreadKeys #hud #welcome13 .hint13{justify-content:center;gap:8px}
+ .spreadKeys #hud #welcome13 .turn13{width:30px;height:30px}
+ .spreadKeys #hud #welcome13 strong{font-size:15px}
+ .spreadKeys #hud #welcome13 small{display:none}
+ .spreadKeys #hud #welcome13 .hintActions13{justify-content:center;margin-top:4px}
+ .spreadKeys #hud #welcome13 button{font-size:12px;max-width:101px}
+}
+@media (orientation:portrait) and (max-width:390px){
+ .spreadKeys #hud #welcome13[data-pose=tall]{top:calc(var(--st) + 111px);width:calc(100vw - 166px);padding-inline:6px}
+ .spreadKeys #hud #welcome13 .hint13 .turn13{display:none}
+ .spreadKeys #hud #welcome13 strong{font-size:13px}
+ .spreadKeys #hud #welcome13 .hintActions13{flex-direction:column;gap:0}
+ .spreadKeys #hud #welcome13 button{width:100%;max-width:130px;min-height:38px}
+ .spreadKeys #hud #welcome13 #later13{border:0}
+}
+@media (orientation:landscape) and (max-width:680px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{gap:3px;padding:3px 2px 3px 10px}
+ .spreadKeys #hud #welcome13[data-pose=wide] p{display:none}
+ .spreadKeys #hud #welcome13[data-pose=wide] strong{font-size:12px;letter-spacing:0}
+}
+
+@media (orientation:landscape) and (max-width:775px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 30px);gap:7px}
+ .spreadKeys #hud #toast{max-width:37vw;left:calc(50% + 30px);font-size:11px;pointer-events:none}
+}
+@media (orientation:landscape) and (max-width:600px){
+ .spreadKeys #hud #welcome13[data-pose=wide]{left:calc(50% + 22px)}
+}
 </style>
 </head>
 <body>
@@ -1005,6 +1085,8 @@ body.controls #stream,body.controls #warning{display:none}
 <symbol id="cam" viewBox="0 0 24 24"><path d="m2 9 5-6 15 6-4 6-16-6Zm14 5-2 4-6-2-3 4H2m4-3 3-5"/></symbol>
 <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></symbol>
 <symbol id="grid" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="18" rx="1"/><path d="M12 5v16M3 3q4-2 9 1 5-3 9-1M6 9h3m-3 4h3m6-4h3m-3 4h3"/></symbol>
+<symbol id="seat13" viewBox="0 0 24 24"><path d="M6 12V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v6M5 12h14a2 2 0 1 1 0 4H5a2 2 0 1 1 0-4Zm1 4-1 5m13-5 1 5"/></symbol>
+<symbol id="shrink13" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6M9 21v-6H3"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
 <symbol id="play9" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="pause9" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
@@ -1099,7 +1181,13 @@ body.controls #stream,body.controls #warning{display:none}
   <button data-act="leap" aria-label="跳跃"><svg><use href="#rise"/></svg><span>跳跃</span></button>
   <button data-act="zoom" aria-label="变焦，按住临时放大"><svg><use href="#focus12"/></svg><span>变焦</span></button>
  </div>
- <div id="tutor" hidden>左手移动　右手环视　轻点作品</div>
+ <div role="region" id="welcome13" aria-label="漫游提示" hidden>
+  <div class="hint13" role="status" aria-live="polite">
+   <svg class="turn13" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 22a19 19 0 0 1 18-17m-5-3 5 3-4 4M43 26a19 19 0 0 1-18 17m5 3-5-3 4-4"/><g><rect x="15" y="9.5" width="18" height="29" rx="3.5"/><path d="M22 35h4"/></g></svg>
+   <div><small>温馨提示</small><strong id="hintTitle13">横屏看展，视野更开阔</strong><p id="hintBody13">请将手机横过来。若画面未旋转，请检查系统的旋转锁定。</p></div>
+  </div>
+  <div class="hintActions13"><button id="hintFull13"><svg><use href="#expand"/></svg><span>进入全屏</span></button><button id="later13"><span>继续竖屏</span><svg><use href="#x"/></svg></button></div>
+ </div>
  <div id="toast" hidden></div>
 </div>
 </main>
@@ -1498,6 +1586,16 @@ try{
 (()=>{
 'use strict';
 const {lights,windows,pivots}=SYS;
+// Ranges are tied to the two immutable LODs in this release. See bind13.py.
+const furniture={"g2":[[314587,1488,238],[316075,1488,239],[321787,1488,240],[323275,1488,241],[608966,20,238],[608986,20,239],[609006,20,240],[609026,20,241]],"g6":[[0,5612,201],[5612,5612,202],[11224,5613,203],[16837,5615,204],[22452,5614,205],[28066,5613,206],[33679,5614,207],[39293,5612,208],[44905,5615,209],[50520,5614,210],[56134,5614,211],[61748,5613,212],[67361,5608,213],[72969,5614,216],[78583,5615,217],[84198,5608,218],[89806,5613,219],[95419,5612,220],[101031,5609,221],[106640,5613,222],[112253,5615,223],[117868,5614,224],[123482,5615,225],[129097,5614,226],[134711,5615,227],[140326,5614,228],[145940,5615,229],[151555,5608,230],[157163,5612,231],[162775,5615,232],[168390,5615,233],[174005,5614,234],[179619,5614,235],[185233,5614,236],[190847,5614,237],[196461,5615,238],[202076,5613,239],[207689,5614,240],[213303,5614,241],[218917,5612,242],[224529,5611,243],[230140,5611,244],[235751,5614,245],[241365,5614,246],[246979,5614,247],[252593,5614,248],[258207,1240,214],[259447,1240,215],[260687,1240,249],[261927,1240,250],[263167,1240,251],[264407,1240,252],[265647,1240,253],[266887,1240,254],[281343,4,201],[281347,4,202],[281351,4,203],[281355,4,204],[281359,4,205],[281363,4,206],[281367,4,207],[281371,4,208],[281375,4,209],[281379,4,210],[281383,4,211],[281387,4,212],[281391,4,213],[281395,4,216],[281399,4,217],[281403,4,218],[281407,4,219],[281411,4,220],[281415,4,221],[281419,4,222],[281423,4,223],[281427,4,224],[281431,4,225],[281435,4,226],[281439,4,227],[281443,4,228],[281447,4,229],[281451,4,230],[281455,4,231],[281459,4,232],[281463,4,233],[281467,4,234],[281471,4,235],[281475,4,236],[281479,4,237],[281483,4,238],[281487,4,239],[281491,4,240],[281495,4,241],[281499,4,242],[281503,4,243],[281507,4,244],[281511,4,245],[281515,4,246],[281519,4,247],[281523,4,248],[281527,4,214],[281531,4,215],[281535,4,249],[281539,4,250],[281543,4,251],[281547,4,252],[281551,4,253],[281555,4,254]],"minig6":[[0,1574,201],[1574,1549,202],[3123,1565,203],[4688,1602,204],[6290,1567,205],[7857,1597,206],[9454,1557,207],[11011,1549,208],[12560,1550,209],[14110,1591,210],[15701,1573,211],[17274,1575,212],[18849,1573,213],[20422,1584,216],[22006,1591,217],[23597,1586,218],[25183,1565,219],[26748,1573,220],[28321,1567,221],[29888,1547,222],[31435,1578,223],[33013,1558,224],[34571,1587,225],[36158,1578,226],[37736,1577,227],[39313,1598,228],[40911,1593,229],[42504,1565,230],[44069,1586,231],[45655,1578,232],[47233,1569,233],[48802,1596,234],[50398,1571,235],[51969,1553,236],[53522,1543,237],[55065,1576,238],[56641,1603,239],[58244,1596,240],[59840,1547,241],[61387,1573,242],[62960,1568,243],[64528,1550,244],[66078,1557,245],[67635,1591,246],[69226,1557,247],[70783,1599,248],[72382,507,214],[72889,506,215],[73395,514,249],[73909,528,250],[74437,520,251],[74957,499,252],[75456,523,253],[75979,505,254],[79820,4,214],[79824,4,215],[79828,4,249],[79832,4,250],[79836,4,251],[79840,4,252],[79844,4,253],[79848,4,254]],"names":["C11","C12","C13","C14","C21","C22","C23","C24","C25","C26","C31","C32","C33","C34","C35","C36","C41","C42","C43","C44","C45","C46","C47","C51","C52","C53","C54","C55","C56","C61","C62","C63","C64","C65","C66","C71","C72","C73","C74","C75","C76","C81","C82","C83","C84","C85","C86","C91","C92","C93","C94","B1","B2","B3"]};
+SYS.parts.g2.push(...furniture.g2);
+const hinges=[[8.6544,14.522,14.6163,15.4124],[8.6544,16.502,15.6098,16.4080],
+ [8.6542,18.562,18.6565,19.452],[8.6542,20.538,19.6494,20.4432]];
+for(const [i,[x,z,a,b]] of hinges.entries()){
+ pivots.push([x,0,z,0]);
+ SYS.panes.push([238+i,0,x,.086,a,x,i<2?3.036:3.04,b])
+}
+pivots.push([0,0,0,0]); // B2: along the window wall
 const controls={
  gallery:[100,4000,96,100,100,100,100],
  reading:[116,4800,67,105,105,104,72],
@@ -1507,7 +1605,7 @@ const controls={
 };
 const defaults=()=>({
  env:controls.gallery.slice(),preset:'gallery',watts:lights.map(()=>100),mode:'auto',
- sash:windows.map(()=>0),cab:[0,0],ac:[0,0,0,0,0,0],tv:false,slide:'P4f2',
+ side:[false,false],sash:windows.map(()=>0),cab:[0,0],ac:[0,0,0,0,0,0],tv:false,slide:'P4f2',
  drawing:0,torch:0
 });
 const state=defaults(),angles=new Float32Array(pivots.flat()),values=state.env.slice();
@@ -1567,7 +1665,7 @@ function tick(dt,eye,guided=false){
  }
  return changed
 }
-window.room={state,beam:0,angles,defaults,controls,values,lut,version:0,tick,response};
+window.room={state,furniture,hinges,beam:0,angles,defaults,controls,values,lut,version:0,tick,response};
 })();
 ;
 /* Museum walk • WebGL 2 deferred renderer. metre coordinates match the native study. */
@@ -1595,15 +1693,17 @@ uniform vec2 tang;
 out vec3 N,C;
 out vec2 U;
 layout(location=6) in float part;
-uniform vec4 rig[51];
+uniform vec4 rig[56];
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void movePart(inout vec3 P,inout vec3 n){
  int i=int(part);
- if(i<=0||i>=51||i==47)return;
+ if(i==242){P.z+=rig[55].w;return;}
+ if(i>=238&&i<=241)i-=187;
+ else if(i<=0||i>=51||i==47)return;
  vec4 q=rig[i];
  if(i<=2){P.x+=q.w;return;}
  vec3 t=P-q.xyz;mat2 r=turn(q.w);
- if(i<=22){t.xz=r*t.xz;n.xz=r*n.xz;}
+ if(i<=22||i>=51){t.xz=r*t.xz;n.xz=r*n.xz;}
  else if((i<=46&&i%2==1)||(i>=48&&i!=50)){t.yz=r*t.yz;n.yz=r*n.yz;}
  else{t.xy=r*t.xy;n.xy=r*n.xy;}
  P=t+q.xyz;
@@ -1668,15 +1768,17 @@ layout(location=5) in vec2 tex;
 uniform vec3 eye,rt,up,fw;
 uniform vec2 tang;
 layout(location=6) in float part;
-uniform vec4 rig[51];
+uniform vec4 rig[56];
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void movePart(inout vec3 P,inout vec3 n){
  int i=int(part);
- if(i<=0||i>=51||i==47)return;
+ if(i==242){P.z+=rig[55].w;return;}
+ if(i>=238&&i<=241)i-=187;
+ else if(i<=0||i>=51||i==47)return;
  vec4 q=rig[i];
  if(i<=2){P.x+=q.w;return;}
  vec3 t=P-q.xyz;mat2 r=turn(q.w);
- if(i<=22){t.xz=r*t.xz;n.xz=r*n.xz;}
+ if(i<=22||i>=51){t.xz=r*t.xz;n.xz=r*n.xz;}
  else if((i<=46&&i%2==1)||(i>=48&&i!=50)){t.yz=r*t.yz;n.yz=r*n.yz;}
  else{t.xy=r*t.xy;n.xy=r*n.xy;}
  P=t+q.xyz;
@@ -2478,7 +2580,14 @@ function engine(cv,invalidate){
   const {nv,nf,b,lo,span}=m;
   const {vertices,idx,contour}=await decoded(id,nv,nf,null,w);
   const vao=g.createVertexArray();g.bindVertexArray(vao);
+  // Bench surfaces and their legs, dequantized against the three planter seats.
+  if(id==='ysport'){
+   for(const [a,b,n] of [[13064,13368,191],[177941,182537,191],[3490,3794,192],[65727,70323,192],[0,308,193],[15331,19969,193]]){
+    for(let i=a;i<b;i++)vertices[i*20+13]=n
+   }
+  }
   const vert=upload(g.ARRAY_BUFFER,vertices),tri=upload(g.ELEMENT_ARRAY_BUFFER,idx);
+  if(id==='ysport'){g.enableVertexAttribArray(4);g.vertexAttribPointer(4,1,g.UNSIGNED_BYTE,false,20,13)}
   [[3,g.UNSIGNED_SHORT,true,0],[3,g.BYTE,true,6],[1,g.UNSIGNED_BYTE,false,9],[3,g.UNSIGNED_BYTE,true,10],[2,g.UNSIGNED_SHORT,false,14]].forEach(([n,t,u,k],i)=>{
    const j=i===4?5:i;g.enableVertexAttribArray(j);g.vertexAttribPointer(j,n,t,u,20,k)
   });
@@ -2682,7 +2791,8 @@ function engine(cv,invalidate){
   const {whole,lod,reduced,contour}=await decoded(id,nv,nf,compact?b:null);
   const ofs=24*nv,faces=new Uint32Array(whole.buffer,ofs,nf);
   const vao=g.createVertexArray();g.bindVertexArray(vao);
-  const source=SYS.parts[id];let bounds=b;
+  const chairs=key==='g6'?room.furniture[id]:null;
+  const source=SYS.parts[id]||(chairs?[]:null);let bounds=b;
   if(source){
    const part=new Uint16Array(nv),pf=new Float32Array(whole.buffer,0,nv*6);
    for(const [start,n,index] of source){
@@ -2690,11 +2800,18 @@ function engine(cv,invalidate){
      for(let i=start;i<start+n;i++)pf[6*i+1]-=.067
     }else part.fill(index,start,start+n)
    }
+   // Seat timber uses the unused pick byte range above the 174 catalogue entries.
+   // The little paper labels keep their distinct IDs, including in the light LOD.
+   if(chairs)for(const [start,n,index] of chairs){
+    for(let i=start;i<start+n;i++)whole[24*i+19]=index;
+    if(index===253)part.fill(242,start,start+n)
+   }
    upload(g.ARRAY_BUFFER,part);g.enableVertexAttribArray(6);g.vertexAttribPointer(6,1,g.UNSIGNED_SHORT,false,2,0);
    bounds=b.map(a=>{
-    const v=a.slice(),dx=id==='g9'?1.52:id==='g2'||id==='g8'?.62:.01;
+    const v=a.slice(),dx=id==='g9'?1.52:id==='g2'?1.18:id==='g8'?.62:.01;
     v[2]-=dx;v[5]+=dx;v[3]-=.09;v[6]+=.05;
-    if(id==='g2'||id==='g8'){v[4]-=.62;v[7]+=.62}
+    if(id==='g2'||id==='g8'){v[4]-=dx;v[7]+=dx}
+    if(chairs)v[7]+=.64;
     return v
    })
   }
@@ -2996,26 +3113,104 @@ function exteriorHeight(x,z){
  const u=Math.floor((x+6)*24),v=Math.floor((z+2)*24);
  return !window.pathMap||u<0||v<0||u>=960||v>=1392 ?0:window.pathMap[960*v+u]
 }
+
+// Arched glass passages B03 and B04. Bridge only the actual door recesses
+// between the indoor floor and the first valid cells of the courtyard grid.
+const sideNames=['书案区','中厅'],sideZ=[15.512,19.55];
+const sideAt=z=>Math.abs(z-sideZ[0])<.774?0:Math.abs(z-sideZ[1])<.774?1:-1;
+const sideGap=(x,z)=>x>8.35&&x<9.41&&sideAt(z)>=0;
+const leafAngle=i=>room.angles[(51+i)*4+3];
+function leafDistance(i,x,z,a=leafAngle(i)){
+ const [u,v]=room.hinges[i],sign=i%2?-1:1;
+ const dx=Math.sin(a)*sign,dz=Math.cos(a)*sign,t=lim((x-u)*dx+(z-v)*dz,0,.99);
+ return Math.hypot(x-u-dx*t,z-v-dz*t)
+}
+function clearLeaves(x,z){
+ if(x<8.35||x>9.96||z<14.1||z>20.88)return true;
+ for(let i=0;i<4;i++)if(leafDistance(i,x,z)<.232)return false;
+ return true
+}
+function thresholdBusy(i){
+ const [x,,z]=visitor?.eye||camera.eye;
+ return x>8.31&&x<9.73&&Math.abs(z-sideZ[i])<1.14
+}
+function changeSide(i){
+ if(S.side[i]&&thresholdBusy(i)){toast('请先走出门口，再关闭侧门');return}
+ if(i===1&&seated?.i===52){toast('请先起身，让扶手椅移开');return}
+ S.side[i]=!S.side[i];
+ toast(sideNames[i]+'侧门'+(S.side[i]?(i?'开启 · 茶几右侧通行':'开启 · 通往庭院'):'关闭'));
+ dirty=force=true
+}
+function sideTick(dt){
+ const [x,,z]=visitor?.eye||camera.eye;
+ let changed=false;
+ for(let i=0;i<2;i++){
+  // Stop before contact, including if a visitor enters a closing doorway.
+  const current=leafAngle(i*2);
+  if(!S.side[i]&&current>.01&&thresholdBusy(i))S.side[i]=true;
+  const target=S.side[i]?1.553:0,next=Math.fround(current+lim(target-current,-dt*1.92,dt*2.32));
+  if(current===next)continue;
+  const blocked=[i*2,i*2+1].some(j=>{
+   const n=leafDistance(j,x,z,j%2?-next:next);
+   return n<.235&&n<leafDistance(j,x,z)
+  });
+  if(blocked)continue;
+  room.angles[(51+i*2)*4+3]=next;room.angles[(52+i*2)*4+3]=-next;changed=true
+ }
+ // B2 sits in the way of the second opening. Slide it along the wall only
+ // while nobody is using the chair or standing in its path.
+ const old=room.angles[223],dest=S.side[1]?.62:0;
+ const shift=Math.fround(old+lim(dest-old,-dt*.95,dt*1.1));
+ const d=v=>Math.hypot(x-7.863,z-20.02-v);
+ if(old!==shift&&seated?.i!==52&&(d(shift)>.31||d(shift)>d(old))){
+  room.angles[223]=shift;plan.chairs[52][1]=chairEdges[52].z=chairEdges[52].b=20.02+shift;changed=true
+ }
+ if(changed)dirty=force=true
+}
+function across(x,z,dx,dz,feet){
+ const ok=(u,v)=>{
+  if(!clearLeaves(u,v))return null;
+  if(u<=8.36)return push(u,v,feet);
+  if(!sideGap(u,v)&&!(u>=9.33&&exteriorHeight(u,v)))return null;
+  if(u<8.54){
+   const [a,b]=push(u,v,feet,true);
+   if(Math.hypot(a-u,b-v)>.0001)return null
+  }
+  return [u,v]
+ };
+ return ok(x+dx,z+dz)||(dx&&ok(x+dx,z))||(dz&&ok(x,z+dz))||[x,z]
+}
 function access(x,z){
+ if(!clearLeaves(x,z))return false;
+ if(sideGap(x,z)&&x>8.36){
+  if(x<8.54){const [a,b]=push(x,z,0,true);if(Math.hypot(a-x,b-z)>.0001)return false}
+  return true
+ }
  if(gardenMode(x,z)){
   if(z<47.15&&x>8.4&&x<9.1)return false;
   return !!exteriorHeight(x,z)
  }
  return validRoom(x,z)
 }
+// The existing exterior grid already contains the rounded collision border of the table.
+const pingTable=(x,z)=>x>12.22&&x<14.29&&z>23.55&&z<26.85&&!exteriorHeight(x,z);
 function altitude(x,z){
+ if(pingTable(x,z))return -.196;
+ if(sideGap(x,z))return lim((x-8.68)/.66,0,1)*((exteriorHeight(9.41,z)||182)-182)/450;
  if(!gardenMode(x,z))return 0;
  const val=exteriorHeight(x,z);return val?(val-182)/450:0
 }
-function step(x,z,dx,dz){
+function step(x,z,dx,dz,feet=0){
  const a=x+dx,b=z+dz;
+ if((x>8.27||a>8.27)&&x<10.04&&z>14.08&&z<20.99)return across(x,z,dx,dz,feet);
  if(!gardenMode(x,z)&&!gardenMode(a,b)){
-  const moved=push(a,b);
+  const moved=push(a,b,feet);
   return moved
  }
- if(access(a,b))return [a,b];
- if(access(a,z))return [a,z];
- if(access(x,b))return [x,b];
+ const ok=(u,v)=>access(u,v)||feet>=.754&&pingTable(u,v);
+ if(ok(a,b))return [a,b];
+ if(ok(a,z))return [a,z];
+ if(ok(x,b))return [x,b];
  return [x,z]
 }
 function outsideLocation(x,z){
@@ -3077,7 +3272,7 @@ function gearMenu(){
  const machines=feeds.map((a,i)=>button('feed.'+i,icon('cam')+'<span><small>CAM　'+two(i+1)+'</small>'+a.name+'</span>'+icon('arrow'),'feedCard')).join('');
  const slider=(id,label,value,lo,hi,step)=>'<label class="kitRange"><span>'+label+'</span><input type="range" aria-label="'+label+'" id="'+id+'" value="'+value+'" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>';
  const diagram=spread=>'<svg class="diagram" viewBox="0 0 80 42" aria-hidden="true"><rect x="2" y="2" width="76" height="38" rx="7"/><path d="M35 21h10m-5-5v10" opacity=".55"/><circle cx="15" cy="27" r="7"/><g fill="currentColor" stroke="none"><circle cx="65" cy="30" r="4"/>'+(spread?'<circle cx="22" cy="11" r="4"/><circle cx="66" cy="11" r="4.5"/>':'<circle cx="54" cy="29" r="4"/><circle cx="67" cy="18" r="4.5"/>')+'</g></svg>';
- const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+'</div>':'';
+ const hands=mobileLayout()?'<div class="handSet"><header><strong>触屏按键</strong>'+button('defaultHand','恢复默认')+'</header><div class="layouts">'+[0,1].map(n=>'<button data-act="hand.'+n+'" aria-pressed="'+(!!n===spreadKeys)+'">'+diagram(n)+'<b>'+(n?'多指分区':'双拇指')+'</b></button>').join('')+'</div><button class="keyNames" data-act="captions" aria-pressed="'+keyLabels+'">显示动作名称<i></i></button>'+slider('hudOpacity','不透明度',hudOpacity,.4,1,.05)+button('warm13',icon('expand')+'横屏与全屏','reopen13')+'</div>':'';
  const thumb=mobileLayout()?
   slider('lookGain','转向灵敏度',lookGain,.4,2.1,.05)+slider('moveSize','摇杆大小',moveSize,.82,1.25,.01)+
   '<div class="modes">'+button('padMode.1','浮动摇杆',floatingPad?'lit':'')+button('padMode.0','固定摇杆',!floatingPad?'lit':'')+'</div>':'';
@@ -3137,7 +3332,7 @@ function lookThrough(i){
  const ref=i===3?{eye:customView.slice(0,3),yaw:customView[3],pitch:customView[4]}:feeds[i];
  camera.eye=[...ref.eye];camera.yaw=ref.yaw;camera.pitch=ref.pitch;zoom=1;
  camera.tan=innerWidth<innerHeight?.82:.615;
- lift=vertical=queued=landed=0;dirty=force=true;lastMove=-1e4;zone=-1;
+ lift=supportAt(visitor.eye[0],visitor.eye[2]);grounded=true;vertical=queued=landed=0;dirty=force=true;lastMove=-1e4;zone=-1;
  document.body.classList.remove('quiet');document.body.classList.add('watching');updateOptics()
 }
 function leaveFeed(restore=false){
@@ -3145,7 +3340,7 @@ function leaveFeed(restore=false){
  if(!visitor)return;
  stop();watching=-1;document.body.classList.remove('watching');
  const v=visitor;visitor=null;camera.eye=v.eye;camera.yaw=v.yaw;camera.pitch=v.pitch;camera.tan=v.tan;zoom=v.zoom;viewHeight=v.h;
- camBase=altitude(camera.eye[0],camera.eye[2])+viewHeight;camera.eye[1]=camBase;
+ camBase=altitude(camera.eye[0],camera.eye[2])+viewHeight;camera.eye[1]=camBase+lift;
  setTarget(null);zone=-1;dirty=force=true;updateOptics();
  cv.focus({preventScroll:true});if(restore&&v.hadLock)lockMouse()
 }
@@ -3272,6 +3467,7 @@ function paintDesk(preserve=false){
  }else if(tab==='hardware'){
   const device=(i,content)=>'<section class="device" data-device="'+i+'">'+split(devices[i],jumpBtn(i))+content+'</section>';
   section=device(0,'<div class="segments">'+['auto','open','shut'].map((k,i)=>act('door.'+k,['感应','常开','关闭'][i],S.mode===k)).join('')+'</div><p id="doorReadout"></p>')+
+   '<section class="device"><b>庭院侧门</b>'+sideNames.map((name,i)=>row(name,act('toSide.'+i,icon('scope')+'定位')+act('side.'+i,S.side[i]?'关门':'开门',S.side[i]))).join('')+'<p>开门后可直达庭院。中厅请沿茶几右侧通行。</p></section>'+
    device(1,row(select('win','选择窗扇',options(win.map((_,i)=>i),sashIdx,i=>'窗扇 '+win[i])),act('allwindows.1','全开')+act('allwindows.0','全关'))+range('sash','开度',S.sash[sashIdx],0,68,1,'°'))+
    device(2,'<div class="segments">'+['左扇','右扇'].map((name,i)=>act('cab.'+i,name+(S.cab[i]?'已开':'已关'),S.cab[i])).join('')+act('cab.2',S.cab.every(Boolean)?'全部关':'全部开')+'</div>')+
    device(3,row(select('fan','选择空调',options(S.ac.map((_,i)=>i),fanIdx,i=>'空调 '+two(i+1))),act('allfans','同步六台'))+'<div class="segments">'+['收起','定向','扫风'].map((v,i)=>act('fan.'+i,v,S.ac[fanIdx]===i)).join('')+'</div>')+
@@ -3357,7 +3553,8 @@ function syncFilm(){
  const on=rolling&&!mode&&watching<0&&!scope&&desk.hidden;
  if(cinema.hidden===on)showFilmUI();
  cinema.hidden=!on;
- const onScreen=live?.kind==='device'&&(live.index===47||live.index===246);
+ const onScreen=live?.kind==='device'&&(live.index===47||live.index===246||
+  live.index===357&&seated?.i<51&&Math.cos(camera.yaw)<-.5);
  teaser.hidden=rolling||!onScreen||!!mode||!desk.hidden||watching>=0||scope;
  $('#target').classList.toggle('feedAim',live?.index>=500);
  document.body.classList.toggle('projecting',on);
@@ -3412,6 +3609,9 @@ reel.onerror=()=>{
 function stopFilm(power=true){
  if(!rolling)return;
  filmTime=reel.ended?0:(seekResume??reel.currentTime);seekResume=null;rolling=false;reel.pause();reel.removeAttribute('src');reel.load();reel.hidden=true;
+ if(seated?.lens){
+  const p=seated.lens;camera.yaw=p.yaw;camera.pitch=p.pitch;zoom=p.zoom;delete seated.lens
+ }
  motor.film(null);if(power)S.tv=false;syncFilm();force=dirty=true
 }
 function fitFrame(){
@@ -3437,7 +3637,14 @@ function screenView(){
 function playIntro(visit=false){
  if(!ready)return;
  if(!desk.hidden)showDesk(false);
- if(!rolling&&(visit||innerWidth<innerHeight||camera.eye[2]>40.82||camera.eye[2]<33||Math.abs(camera.eye[0]-3.81)>2.6||Math.cos(camera.yaw)>-.56)){
+ if(!rolling&&seated?.i<51){
+  // Watching from a report seat shouldn't transport the viewer to the front.
+  if(scope)scopeToggle();
+  const [x,,z]=camera.eye,d=Math.hypot(3.81-x,40.793-z);
+  seated.lens={yaw:camera.yaw,pitch:camera.pitch,zoom};
+  camera.yaw=Math.atan2(3.81-x,z-40.793);camera.pitch=Math.atan2(1.6635-viewHeight,d);
+  zoom=lim(d*(innerWidth<innerHeight?.49*innerWidth/innerHeight:.54),1,4.4);
+ }else if(!rolling&&(visit||innerWidth<innerHeight||camera.eye[2]>40.82||camera.eye[2]<33||Math.abs(camera.eye[0]-3.81)>2.6||Math.cos(camera.yaw)>-.56)){
   screenView()
  }
  if(rolling){
@@ -3501,7 +3708,7 @@ function startCast(){
  if(mode!=='read'||cur?.kind!=='art'||!readSnapshot)return;
  const [x,,z]=camera.eye;
  const atDisplay=Math.abs(x-3.81)<1.45&&z>=37.45&&z<40.84;
- const origin=visit&&atDisplay?visit.origin:{x,z,h:viewHeight,yaw:camera.yaw,pitch:camera.pitch,zoom,scope,beforeScope,framed:framing?.k,locked:browseLocked};
+ const origin=visit&&atDisplay?visit.origin:{x,z,h:viewHeight,top:lift>0,seat:seated,yaw:camera.yaw,pitch:camera.pitch,zoom,scope,beforeScope,framed:framing?.k,locked:browseLocked};
  const next={origin,page:readSnapshot()};
  // One same-document history step, even when switching works in front of the display.
  // The URL stays shareable and returning never requires an external navigation.
@@ -3534,7 +3741,7 @@ function finishCast(target,native=false){
  if(!desk.hidden)showDesk(false);
  if(rolling)stopFilm();
  clearTimeout(toastTimer);$('#toast').hidden=true;
- relocate(p.x,p.z,p.h,p.yaw,p.pitch);
+ relocate(p.x,p.z,p.h,p.yaw,p.pitch,p);
  zoom=p.zoom;camera.tan=(innerWidth<innerHeight?.82:.615)/zoom;
  if(p.framed&&mobileLayout()){framing=by(p.framed);if(framing)fitFrame()}
  if(p.scope){zoom=p.beforeScope;scopeToggle();zoom=p.zoom;updateOptics()}
@@ -3613,6 +3820,8 @@ desk.onclick=e=>{
  case 'individual':perLamp=!perLamp;break;
  case 'single':lamp(chosen);break;
  case 'door':changeDoor(v);break;
+ case 'side':changeSide(n);break;
+ case 'toSide':showDesk(false);relocate(6.49,sideZ[n]+(n?.445:0),1.54,pi/2,-.095);return;
  case 'allwindows':S.sash.fill(68*n);break;
  case 'cab':if(n===2)S.cab.fill(+!S.cab.every(Boolean));else S.cab[n]=1-S.cab[n];break;
  case 'fan':S.ac[fanIdx]=n;break;
@@ -3632,6 +3841,7 @@ desk.onclick=e=>{
 };
 window.addEventListener('slide-error',()=>{toast('屏幕画面暂未载入，请稍后重试');slideAuto=false;if(!desk.hidden)paintDesk(true)});
 function deviceName(i){
+ if(i>=238&&i<=241){const j=(i-238)>>1;return (S.side[j]?'关闭':'打开')+sideNames[j]+'侧门'}
  if(i<=2)return S.mode==='open'?'恢复自动感应':room.angles[7]>.73?'打开感应门':Math.abs(camera.eye[0]-3.7372)>1.31?'从中间通行 · 保持开启':'保持感应门开启';
  if(i<=20)return (S.sash[i-3]?'关窗':'开窗')+' · '+win[i-3];
  if(i<=22)return (S.cab[i-21]?'关':'开')+(i===21?'左':'右')+'柜门';
@@ -3643,6 +3853,9 @@ function deviceName(i){
 }
 function fanNo(i){return i>=51?i-51:Math.floor((i-23)/4)}
 function operate(i){
+ if(i>=300&&i<357)return sit(i-300);
+ if(i===357)return rise();
+ if(i>=238&&i<=241){changeSide((i-238)>>1);if(!desk.hidden)paintDesk(true);return}
  if(i>=247&&i<=253){deckKey(i);return}
  if(i===246)i=47;
  if(i===47&&rolling){playIntro();return}
@@ -3681,6 +3894,7 @@ function doorCollision(x,z){
  return [x,z]
 }
 function roomFrame(dt){
+ sideTick(dt);
  if(room.tick(dt,camera.eye,!!leaving))dirty=true;
  if(slideAuto&&S.tv&&(slideTimer+=dt)>9){advance(1,true);if(!desk.hidden)paintDesk(true)}
 }
@@ -3692,26 +3906,28 @@ function rect(x,z,a,b,kind=0){
 function poly(v,w=0,kind=1){v.forEach(([x,z],i)=>edge(x,z,...v[(i+1)%v.length],w,kind))}
 for(const r of plan.walls)rect(...r);
 for(const p of Object.values(plan.panels))edge(...p[0],...p[1],.094,2);
-for(const p of plan.desks)poly(p,.008);
-for(const [x,z] of plan.chairs)edge(x,z,x,z,.124,3);
+plan.desks.forEach((p,i)=>poly(p,.008,10+i));
+const chairEdges=plan.chairs.map(([x,z])=>{edge(x,z,x,z,.124,3);return edges[edges.length-1]});
 for(const t of items.filter(a=>a.kind==='stone'))edge(t.pos[0],t.pos[2]-.065,t.pos[0],t.pos[2]+.09,.162,4);
 rect(7.12,47.25,8.72,49.6);rect(8.18,45.1,8.8,45.88);rect(5.46,44.5,5.76,45.23);rect(1.68,44.5,2.02,45.23);
 rect(7.27,.18,7.79,1.99);rect(7.72,4.86,8.59,6.05);rect(8.04,41.42,8.57,43.85);
 edge(2.62,5.52,4.94,5.52,.099,1);
 const radius=.173;
-function push(x,z){
+function push(x,z,feet=0,recess=false){
+ const east=recess?8.65:8.36;
  for(let j=0;j<5;j++){
   let hit=false;
-  x=lim(x,.285,8.36);z=lim(z,.305,49.375);
+  x=lim(x,.285,east);z=lim(z,.305,49.375);
   for(const e of edges){
    if(z>Math.max(e.z,e.b)+.65||z<Math.min(e.z,e.b)-.65||x>Math.max(e.x,e.a)+.65||x<Math.min(e.x,e.a)-.65)continue;
+   if(e.kind>=10&&feet>=topY[e.kind-10]-.013)continue;
    const t=e.len?lim(((x-e.x)*e.dx+(z-e.z)*e.dz)/e.len,0,1):0;
    const dx=x-e.x-t*e.dx,dz=z-e.z-t*e.dz,d=Math.hypot(dx,dz),r=radius+e.w;
    if(d<r&&d>1e-8){x+=dx*(r/d-1);z+=dz*(r/d-1);hit=true}
   }
   if(!hit)break
  }
- return doorCollision(lim(x,.285,8.36),lim(z,.305,49.375))
+ return doorCollision(lim(x,.285,east),lim(z,.305,49.375))
 }
 function valid(x,z){return access(x,z)}
 function validRoom(x,z){
@@ -3733,11 +3949,14 @@ function free(x,z){
  }
  return [3.57,49.36]
 }
-function relocate(x,z,h,y,p){
+function relocate(x,z,h,y,p,restore=null){
  framing=null;
  if(watching>=0||scope)leaveFeed();
- stop();[x,z]=free(x,z);
- viewHeight=h;camBase=h+altitude(x,z);lift=vertical=queued=landed=0;camera.eye=[x,camBase,z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume()
+ stop();seated=null;
+ const top=restore?.top?supportAt(x,z):0;
+ if(!top)[x,z]=free(x,z);
+ viewHeight=h;camBase=h+altitude(x,z);lift=top;grounded=true;vertical=queued=landed=0;camera.eye=[x,camBase+lift,z];camera.yaw=y;camera.pitch=p;phase=0;zoom=1;force=true;dirty=true;setTarget(null);lastMove=performance.now();zone=-1;resume();
+ if(restore?.seat&&chairs[restore.seat.i])sit(restore.seat.i,restore.seat)
 }
 let leaving=0,entryHint=null;
 const gateControls=[...document.querySelectorAll('[data-act="exit"]')];
@@ -3892,11 +4111,12 @@ function setTarget(t){
  $('#aim').classList.toggle('found',!!t);$('#target').hidden=!t;
  $('#target').classList.toggle('deviceAim',t?.kind==='device');
  $('#target').classList.toggle('artAim',t?.kind==='art');
- const deviceIcon=t?.index<=2?'go12':t?.index>=500?'cam':t?.index>=60&&t.index<246?'bulb':'sliders';
+ const deviceIcon=t?.index>=300&&t.index<357?'seat13':t?.index===357?'stand12':t?.index>=238&&t.index<=241?'go12':t?.index<=2?'go12':t?.index>=500?'cam':t?.index>=60&&t.index<246?'bulb':'sliders';
  $('#target use').setAttribute('href','#'+(t?.kind==='device'?deviceIcon:'zoom'));
  $('#target span').textContent=t?.kind==='device'?t.name:t?'细看  '+title(t):''
 }
 function withinReach(actor){
+ if(actor>=238&&actor<=241)return Math.hypot(camera.eye[0]-8.654,camera.eye[2]-sideZ[(actor-238)>>1])<4.2;
  if(actor>=246&&actor<=253)return Math.hypot(camera.eye[0]-3.81,camera.eye[1]-1.077,camera.eye[2]-40.79)<(actor===246?4.5:2.5);
  if(actor>=1&&actor<=SYS.lights.length+59&&actor!==57&&actor!==58&&actor!==59){
   const d=actor>=60?lights[actor-60].slice(2,5):actor<=2?[3.737,1.53,44.7534]:
@@ -3913,6 +4133,19 @@ function itemInReach(id){
  if(o&&Math.hypot(x-o.pos[0],h-o.pos[1],z-o.pos[2])>(o.kind==='seat'?2.4:o.kind==='stone'?5.9:o.k==='A00'?9:6.5)*Math.sqrt(Math.max(1,zoom)))o=null;
  return o
 }
+// The ray at the joint between the two pulls can miss both meshes.
+function openingAt(u=.5,v=.5){
+ const [x,y,z]=camera.eye;
+ if(x<4.48||x>12.81||z<11||z>24)return 0;
+ const a=2*(u-.5)*camera.tan*innerWidth/innerHeight,b=(1-2*v)*camera.tan;
+ const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw),p=Math.sin(camera.pitch),q=Math.cos(camera.pitch);
+ const dx=s*(q-b*p)+c*a,dz=-c*(q-b*p)+s*a;
+ const d=(8.654-x)/dx;
+ if(!(d>0&&d<4.15)||y+d*(p+b*q)<.04||y+d*(p+b*q)>3.07)return 0;
+ const j=sideAt(z+d*dz);
+ if(j<0||S.side[j]&&thresholdBusy(j))return 0;
+ return 238+2*j
+}
 function detect(id,actor){
  if(watching>=0)return setTarget(null);
  const fi=feedTarget();
@@ -3925,10 +4158,13 @@ function detect(id,actor){
    if(height>.03&&height<2.67)actor=1
   }
  }
+ if(!actor&&!id)actor=openingAt();
  if(withinReach(actor))return setTarget({kind:'device',index:actor,name:deviceName(actor)});
  const [x,h,z]=camera.eye;
+ const chair=chairChoice(id);
+ if(chair)return setTarget(chair);
  let o=itemInReach(id);
- if(!o&&z>27&&z<38.7){
+ if(!o&&!seated&&z>27&&z<38.7){
   const yaw=camera.yaw,pitch=camera.pitch;
   let best=2.38;
   for(let a of items){
@@ -3938,40 +4174,110 @@ function detect(id,actor){
    if(Math.abs(dx*Math.cos(yaw)+dz*Math.sin(yaw))<.215&&Math.abs(dy-w*Math.tan(pitch))<.22){o=a;best=w}
   }
  }
- setTarget(o||null)
+ setTarget(o||(seated?{kind:'device',index:357,name:'起身 · '+room.furniture.names[seated.i]}:null))
 }
 function stop(){
  leaving=0;
  previousTap=joystickUp=-1e4;padBoost=false;boost='';
  resetThumbs();aboutWalk(0,false);keys.clear();stick=[0,0];drag=null;speedX=speedZ=0;focus=false;$('#touchMove span').style.transform='';
 }
+
+const chairs=plan.chairs.concat([[15.809,16.948,-pi/2],[22.993,5.687,-1.33],[11.16,1.131,.83]]);
+room.furniture.names.push('庭院长凳 01','庭院长凳 02','庭院长凳 03');
+let seated=null;
+function chairChoice(id){
+ const i=id>=191&&id<=193?id-137:id-201,q=chairs[i];
+ if(!q||seated||!grounded||lift>.01)return null;
+ const d=Math.hypot(q[0]-camera.eye[0],q[1]-camera.eye[2]);
+ if(d>(i<54?2.25:2.54)||i<54&&camera.eye[0]>8.64)return null;
+ return {kind:'device',index:300+i,name:'坐下 · '+room.furniture.names[i]}
+}
+function sit(i,restore=null){
+ if(seated||!chairs[i]||!restore&&!chairChoice(i<54?i+201:i+137))return;
+ const [x,z,r]=chairs[i],id=room.furniture.names[i];
+ if(i===52&&Math.abs(room.angles[223]-(S.side[1]?.62:0))>.01){toast('扶手椅正在移动，请稍候');return}
+ stop();framing=null;
+ seated={i,home:restore?.home||[camera.eye[0],camera.eye[2]],h:restore?.h||lim(viewHeight,1.45,1.77)};
+ const height=i>=54?[.994,1.072,1.037][i-54]:id[0]==='B'||['C34','C35','C92','C93','C94'].includes(id)?1.12:1.16;
+ camera.eye=[x,camBase,z];viewHeight=height;lift=vertical=queued=landed=0;grounded=true;
+ if(!restore){camera.yaw=pi-r;camera.pitch=id[0]==='C'?.054:-.08;zoom=1}
+ stance();setTarget(null);force=dirty=true;lastMove=performance.now();
+ if(!restore)toast(id+' 已就座 · '+(mobileLayout()?'拨动摇杆或点起身':'按 C 或移动起身'))
+}
+function rise(forward=0,side=0){
+ if(!seated)return;
+ const {home,h,lens}=seated;seated=null;
+ if(lens)zoom=lens.zoom;
+ const [x,,z]=camera.eye;
+ let p=null;
+ // Exit into a clear aisle close to the approach side. Do not step into
+ // another seat, into the tea table or through the glass.
+ const aim=forward||side?pi-camera.yaw-Math.atan2(side,forward):Math.atan2(home[0]-x,home[1]-z);
+ for(const r of [.39,.48,.59,.72,.86]){
+  for(let j=0;j<24;j++){
+   const a=aim+Math.ceil(j/2)*(j%2?1:-1)*pi/12,u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;
+   if((x>9||u<=8.35)&&valid(u,v)){p=[u,v];break}
+  }
+  if(p)break
+ }
+ const [u,v]=p||free(...home);
+ camera.eye=[u,camBase,v];viewHeight=h;stance();setTarget(null);dirty=force=true;lastMove=performance.now()
+}
 function stance(){
- const low=viewHeight<1.08;
+ const low=!!seated||viewHeight<1.08;
+ $('#touchBtns button').setAttribute('aria-label',seated?'起身离座':'蹲下或起身');
  $('#touchBtns button span').textContent=low?'起身':'蹲下';
  $('#touchBtns button use').setAttribute('href',low?'#stand12':'#bend');
  $('#touchBtns button').setAttribute('aria-pressed',String(low))
 }
-function crouch(){framing=null;cruise(false);viewHeight=viewHeight<1.08?1.58:.69;dirty=true;stance()}
+function crouch(){if(seated)return rise();framing=null;cruise(false);viewHeight=viewHeight<1.08?1.58:.69;dirty=true;stance()}
 function rotate(dx,dy,f=.0025){
  if(dx||dy){leaving=0;framing=null}
  camera.yaw+=dx*f/Math.pow(zoom,.75);camera.pitch=lim(camera.pitch-dy*f/Math.pow(zoom,.75),-1.542,1.542);dirty=true;lastMove=performance.now()
 }
 // Camera base follows the floor. Ballistic displacement is integrated separately.
-let lift=0,vertical=0,queued=0,landed=0,camBase=1.53,frameEMA=16.67,frameN=0;
+let grounded=true,lift=0,vertical=0,queued=0,landed=0,camBase=1.53,frameEMA=16.67,frameN=0;
 let lastHUD=0,controlsRead=0,profile=0,startFrames=0,frameTotal=0,movingFPS=0;
-function leap(){
- if(!ready||mode||viewHeight>2.75)return;
- if(lift<=0||vertical<-.9&&lift<.23){queued=.125;dirty=true}
+
+// Heights in metres, in MUSEUM.plan.desks order, sampled from the top faces.
+// The rounded edge of the footprint can support part of a foot. The same
+// radius is used for the wall and the top so walking off an edge never snaps.
+const topY=[.7914,.7371,.7322,.7310,.7335,.7359,.7333,.7435,.7424,.565,.565,.565,.565,.669,.669];
+const supports=plan.desks.map((p,i)=>{
+ const [x,z]=p[0],u=p[1][0]-x,v=p[1][1]-z,w=Math.hypot(u,v);
+ return {x,z,c:u/w,s:v/w,w,d:Math.hypot(p[3][0]-x,p[3][1]-z),y:topY[i]}
+});
+function supportAt(x,z){
+ if(pingTable(x,z))return .754;
+ let y=0;
+ if(x>8.61||z<3.8||z>44.34)return 0;
+ for(const t of supports){
+  if(Math.abs(x-t.x)>2.8||Math.abs(z-t.z)>1.7)continue;
+  const u=(x-t.x)*t.c+(z-t.z)*t.s,v=(z-t.z)*t.c-(x-t.x)*t.s;
+  if(Math.max(0,-u,u-t.w)**2+Math.max(0,-v,v-t.d)**2<.1807**2)y=Math.max(y,t.y)
+ }
+ return y
 }
-function airborne(dt){
- if(lift===0&&queued>0){vertical=3.04;queued=0}
+function leap(){
+ if(!ready||mode||watching>=0||viewHeight>2.75)return;
+ if(seated)rise();
+ if(grounded||vertical<-.9&&lift-supportAt(camera.eye[0],camera.eye[2])<.23){queued=.145;dirty=true}
+}
+function walkStep(x,z,dt,vx,vz){
+ if(grounded&&queued>0){vertical=4.29;queued=0;grounded=false;landed=0}
  queued=Math.max(0,queued-dt);
- if(!vertical&&!lift)return false;
- lift+=vertical*dt-4.905*dt*dt;vertical-=9.81*dt;
- const maxRise=Math.max(0,2.94-viewHeight);
- if(lift>maxRise){lift=maxRise;vertical=Math.min(0,vertical)}
- if(lift<=0){lift=vertical=0;landed=still?0:.115}
- return true
+ if(!grounded){
+  lift+=vertical*dt-4.905*dt*dt;vertical-=9.81*dt;
+  const top=Math.max(0,2.94-viewHeight);
+  if(lift>top){lift=top;vertical=Math.min(0,vertical)}
+ }
+ if(vx||vz)[x,z]=step(x,z,vx*dt,vz*dt,lift);
+ const floor=supportAt(x,z);
+ if(lift<=floor+.00001||grounded&&lift-floor<.014){
+  if(!grounded&&vertical<-.7)landed=still?0:.115;
+  grounded=true;lift=floor;vertical=0
+ }else grounded=false;
+ return [x,z]
 }
 function cadence(ms){
  if(ms>0&&ms<400){
@@ -3988,14 +4294,14 @@ function cadence(ms){
 function remember(){
  if(!ready)return;
  const v=visitor||{...camera,h:viewHeight,zoom:scope?beforeScope:zoom};
- try{sessionStorage.setItem('hmz.pose.2',JSON.stringify([location.hash,v.eye[0],v.eye[2],v.h,v.yaw,v.pitch,v.zoom]))}catch{}
+ try{sessionStorage.setItem('hmz.pose.2',JSON.stringify([location.hash,v.eye[0],v.eye[2],v.h,v.yaw,v.pitch,v.zoom,{top:lift>0,seat:seated}]))}catch{}
 }
 function rejoin(){
  if(performance.getEntriesByType('navigation')[0]?.type!=='reload')return false;
  try{
-  const [route,x,z,h,y,p,m]=JSON.parse(sessionStorage.getItem('hmz.pose.2')||'[]');
-  if(location.hash!==route||![x,z,h,y,p,m].every(Number.isFinite)||!valid(x,z))return false;
-  relocate(x,z,lim(h,.24,3.01),y,lim(p,-1.542,1.542));zoom=lim(m,mobileLayout()?.45:.82,5);
+  const [route,x,z,h,y,p,m,place]=JSON.parse(sessionStorage.getItem('hmz.pose.2')||'[]');
+  if(location.hash!==route||![x,z,h,y,p,m].every(Number.isFinite)||(!valid(x,z)&&!place?.seat&&!(place?.top&&supportAt(x,z))))return false;
+  relocate(x,z,lim(h,.24,3.01),y,lim(p,-1.542,1.542),place);zoom=lim(m,mobileLayout()?.45:.82,5);
   return true
  }catch{return false}
 }
@@ -4022,7 +4328,8 @@ function frame(now){
   if(dirty||force)render(false,active);
   return
  }
- if(k('KeyQ')||k('KeyZ'))viewHeight=lim(viewHeight+(k('KeyQ')-k('KeyZ'))*dt*1.45,.24,3.01);
+ if(seated&&(forward||side||k('KeyQ')||k('KeyZ')))rise(forward,side);
+ if(k('KeyQ')||k('KeyZ'))viewHeight=lim(viewHeight+(k('KeyQ')-k('KeyZ'))*dt*1.45,.24,3.01-lift);
  if(forward||side)framing=null;
  let [x,h,z]=camera.eye,run=autoRun||k('ShiftLeft')||k('ShiftRight')||!!boost||padBoost&&stick[1]<-.26,gain=(focus||scope?.49:viewHeight<1?.92:run?1.84*rush:1.84)*pace;
  if(leaving&&(forward||side||(leaving===1?z>=49.12:z<=42.54)||lift>0||focus))leaving=0;
@@ -4033,21 +4340,23 @@ function frame(now){
  let speed=Math.hypot(speedX,speedZ);
  if(speed<.015){speed=0;speedX=speedZ=0}
  if((speed>0&&now-lastHUD>=48)||(!speed&&(speedX0||speedZ0)))aboutWalk(speed,run);
- let steps=Math.max(1,Math.ceil(speed*dt/.05));
- if(speed>0)for(let i=0;i<steps;i++)[x,z]=step(x,z,dt*speedX/steps,dt*speedZ/steps);
+ const flight=!grounded||queued>0;
+ if(!seated&&(speed>0||flight)){
+  const steps=Math.ceil(Math.max(1,speed*dt/.043,dt*90));
+  for(let i=0;i<steps;i++)[x,z]=walkStep(x,z,dt/steps,speedX,speedZ)
+ }
  if(autoRun){
   blockedFor=Math.hypot(x-camera.eye[0],z-camera.eye[2])<dt*.09?blockedFor+dt:0;
   if(blockedFor>.42)cruise(false)
  }
  phase+=dt*speed*4.7;
  const goal=altitude(x,z)+viewHeight+(still?0:.009*Math.sin(phase*2)*Math.min(speed,2));
- const flight=airborne(dt);
  camBase+=(goal-camBase)*(1-Math.exp(-dt*14));
  landed=Math.max(0,landed-dt);h=camBase+lift-.017*Math.sin(pi*landed/.115);
  const want=(innerWidth<innerHeight?.82:.615)/(focus?Math.max(zoom,2.25):zoom);
  camera.tan+=(want-camera.tan)*(1-Math.exp(-dt*16));
- const moving=flight||landed>0||speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(camBase-goal)>.00045;
- [x,z]=clearSwing(x,z);camera.eye=[x,h,z];
+ const moving=flight||!grounded||landed>0||speed>0||turn||tilt||Math.abs(want-camera.tan)>.0003||Math.abs(camBase-goal)>.00045;
+ if(!seated)[x,z]=clearSwing(x,z);camera.eye=[x,h,z];
  roomFrame(dt);
  if(moving){lastMove=now;dirty=true}
  const active=now-lastMove<315;
@@ -4281,7 +4590,9 @@ function endLook(e){
 function pickTap(e){
  if(mode||watching>=0||!ready||scope||!desk.hidden)return;
  const hit=motor.at(e.clientX/innerWidth,e.clientY/innerHeight,true);
+ if(!hit.id&&!hit.actor)hit.actor=openingAt(e.clientX/innerWidth,e.clientY/innerHeight);
  if(withinReach(hit.actor))return operate(hit.actor);
+ const chair=chairChoice(hit.id);if(chair)return sit(chair.index-300);
  const obj=itemInReach(hit.id);
  if(obj)return reader(obj);
  if(live&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<19)inspect()
@@ -4705,19 +5016,106 @@ function reader(o,idx=0,saved=null){
 }
 function cycle(n){const a=subset();reader(a[(a.indexOf(cur)+n+a.length)%a.length])}
 function help(){
- const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃','空格'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
+ const keys=mobileLayout()?[['移动与环视','左手摇杆 · 右手滑动'],['多指配合','移动、转向、跳跃、变焦可同时按'],['按键布局','探索 → 触屏按键'],['冲刺','上推越过摇杆外圈'],['自动前进','点摇杆上方的奔跑图标'],['看画和设备','轻点目标或准星下的提示'],['放大视野','双指开合或按住变焦'],['横屏和全屏','探索 → 横屏与全屏'],['跳上桌面','向前移动时点跳跃'],['坐下','轻点椅面，拨摇杆起身'],['坐着观影','在报告席坐下后点放映'],['庭院侧门','轻点玻璃门或拉手'],['跳跃转身','按下跳跃后拖动'],['浏览作品','左右滑动 · 双击放大'],['调整手感','探索 → 脚步与视野'],['开灯、开窗','控制 → 设备'],['进出馆和放映','探索 → 出馆或展厅放映']]:[['前后左右','W A S D'],['加速','双击按住 W 或 ↑ / Shift'],['探索工具','T'],['监控视角','瞄准按 E / J'],['投屏后返回原位','退格键'],['介绍片播放或暂停','K'],['从正门进出','End'],['望远镜','O'],['小地图模式','X'],['加载地图','N'],['传输明细','I'],['跳跃上桌','前进时按空格'],['坐下 / 起身','对准椅面按 E / 按 C 或移动'],['坐着观影','在报告席坐下后按 K'],['庭院侧门','对准玻璃或拉手按 E'],['拖动环视','鼠标 / 触屏'],['锁定 / 释放鼠标','单击画面 / Esc'],['转身 / 抬头低头','← → / R V'],['蹲下 / 起身','C'],['升高 / 降低视点','Q / Z'],['变焦 / 临时放大','滚轮 / 右键'],['看展品或操作设备','E'],['场景控制','L'],['随身灯','B'],['地图 / 图录','M / G'],['展馆与庭院','1 – 9'],['隐藏界面 / 全屏','H / F'],['前往内院球台','P'],['回到门口','Home']];
  open('help','漫游设置','<div class="inner keys"><small>HUANG MIAOZI ART MUSEUM</small><h2>操作说明</h2><dl>'+keys.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><div class="choice">'+['自动画质','流畅','精细'].map((k,i)=>button('qualitySet.'+i,k,i===quality?'active':'')).join('')+button('steady',still?'步行起伏已关':'步行起伏已开')+'</div><p class="text keyboardOnly">按 L 或点右上角的「控制」调节光线、开关设备或切换渲染视图。按 B 开关随身灯，光束会跟随视线。选「设备」里的「定位」可前往操作点。对准灯具、墙面开关、门窗、空调或屏幕按 E，在触屏上可直接点提示。灯效、开合幅度及回路分配均为模拟。</p><p class="text keyboardOnly">触屏用左侧摇杆移动，在右侧滑动环视。靠近画框、纸签或石刻，点按中央提示即可细看。通过图录可直达各物件。按 7 到回廊，8 到球台，9 到庭院绿岛。外廊及庭院可步行，校舍内部没有拍摄依据。</p><p class="text">在画前停留即可载入细节，数字显示墙上贴图的实际像素。大图及省流模式下，进入细看后可选「原尺寸图」，再点「1∶1」查看像素。底图尺寸指本项目保存的文件，实际细节受拍摄和反光限制。精细画质将加载全精度馆内几何和附近的树冠细节，使用移动网络时请留意流量。</p><p class="text">本馆依照全景影像重建，尺寸与遮挡处为估计。书画、展签及器物按已有现场资料整理。庭院、外廊及对楼可见面来自三维工程。远端校舍仅重建外立面，树木和器械为参考视频拟合。可在图录中查阅单件资料。</p></div>')
 }
+
+// Keep orientation a preference. Only an explicit button or F may enter fullscreen.
+const welcome=$('#welcome13'),fullKey=$('#full'),pageRoot=document.documentElement;
+const phonePortrait=matchMedia('(orientation: portrait)');
+const fullNode=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fullAPI=()=>!!(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false||
+ pageRoot.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false);
+let fullPending=false,fullBefore=false,tipTimer=0,turnTimer=0,offerPending=false;
+const simple=()=>document.body.classList.contains('lite13');
+const seenTip='hmz.mobile.welcome.13';
+function dismissTip(){
+ clearTimeout(tipTimer);welcome.hidden=true;offerPending=false;
+ try{sessionStorage.setItem(seenTip,'1')}catch{}
+}
+function fullState(announce=true){
+ const active=fullNode()===pageRoot,exit=active||simple();
+ const label=active?'退出全屏':simple()?'恢复界面':fullAPI()?'进入全屏':'精简界面';
+ fullKey.title=label+' F';fullKey.setAttribute('aria-label',label);fullKey.setAttribute('aria-pressed',String(exit));
+ fullKey.querySelector('use').setAttribute('href',exit?'#shrink13':'#expand');
+ fullKey.querySelector('span').textContent=exit?'退出':fullAPI()?'全屏':'精简';
+ if(active!==fullBefore){
+  if(announce&&ready&&!mode&&!rolling&&watching<0&&desk.hidden){
+   toast(active?(mobileLayout()&&phonePortrait.matches?'已全屏 · 可旋转手机横屏看展':'已进入全屏'):'已退出全屏',1750)
+  }
+  fullBefore=active;dirty=force=true
+ }
+}
+function showTip(manual=false){
+ clearTimeout(tipTimer);fullState(false);
+ if(!ready||!mobileLayout()||(!touchable&&!manual)||mode||!desk.hidden||scope||watching>=0||rolling||visit||
+    document.hidden||document.body.classList.contains('quiet')||!$('#warning').hidden||
+    (!manual&&(location.hash||fullNode()||simple()||keys.size||walkingFinger||fingers.size||autoRun))){
+  welcome.hidden=true;return
+ }
+ const tall=phonePortrait.matches,exit=fullNode()===pageRoot||simple();
+ const help=fullAPI()?'左手移动 · 右手环视':'精简界面可收起工具栏';
+ const text=tall?'将手机横过来。若画面没有转动，请检查系统的旋转锁定。':help;
+ welcome.dataset.pose=tall?'tall':'wide';
+ $('#hintTitle13').textContent=tall?'横屏看展，视野更开阔':'横屏漫游';
+ $('#hintBody13').textContent=text;
+ $('#hintFull13 span').textContent=fullKey.getAttribute('aria-label');
+ $('#hintFull13 use').setAttribute('href',exit?'#shrink13':'#expand');
+ $('#later13').setAttribute('aria-label',tall?'继续竖屏':'关闭提示');
+ welcome.hidden=false;
+ if(!tall&&!manual)tipTimer=setTimeout(dismissTip,6500)
+}
+function welcomeStart(){
+ fullState(false);
+ if(!touchable||!mobileLayout()||location.hash||fullNode())return;
+ try{if(sessionStorage.getItem(seenTip))return}catch{}
+ offerPending=true;
+ tipTimer=setTimeout(()=>{if(offerPending)showTip()},580)
+}
+function respondTurn(){
+ clearTimeout(turnTimer);
+ turnTimer=setTimeout(()=>{
+  if(!welcome.hidden)showTip();
+  if(!ready)return;
+  dirty=force=true;
+  if(framing&&watching<0&&!scope)fitFrame();
+  if(mode==='map')drawMap()
+ },140)
+}
+if(phonePortrait.addEventListener)phonePortrait.addEventListener('change',respondTurn);
+else phonePortrait.addListener?.(respondTurn);
+window.screen.orientation?.addEventListener?.('change',respondTurn);
+window.addEventListener('orientationchange',respondTurn);
+for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{
+ fullPending=false;fullState();respondTurn()
+});
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{
+ if((offerPending||!welcome.hidden)&&!e.target.closest?.('#welcome13'))dismissTip()
+},true);
+$('#later13').onclick=dismissTip;
+$('#hintFull13').onclick=()=>full();
 async function full(){
+ if(fullPending)return;
+ dismissTip();
+ if(simple()||(!fullNode()&&!fullAPI())){
+  document.body.classList.toggle('lite13');fullState(false);
+  toast(simple()?'全屏不可用 · 点右上角恢复':'已恢复界面',3100);return
+ }
+ fullPending=true;
  try{
-  if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('此浏览器暂不支持全屏，可横屏浏览')
- }catch{toast('可使用浏览器自带的全屏功能')}
+  if(fullNode())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else if(pageRoot.requestFullscreen&&document.fullscreenEnabled!==false)await pageRoot.requestFullscreen({navigationUI:'hide'});
+  else await pageRoot.webkitRequestFullscreen();
+ }catch{
+  toast(fullNode()?'请用系统返回键退出全屏':'浏览器未允许全屏，可横屏看展或用浏览器菜单开启全屏',3000)
+ }finally{fullPending=false;fullState()}
 }
 function action(command){
  const [a,b,c]=command.split('.');
  if(['movie','reel','definition','sound','detach','stopFilm'].includes(a)){filmAction(a);return}
  switch(a){
  case 'desk':if(ready&&!mode)showDesk(desk.hidden);break;
+ case 'warm13':resume();showTip(true);break;
  case 'gear':if(mode==='gear')resume();else gearMenu();break;
  case 'hand':spreadKeys=b==='1';applyHandSettings();break;
  case 'captions':keyLabels=!keyLabels;applyHandSettings();break;
@@ -4852,17 +5250,16 @@ async function init(){
    if(route[0]==='screen'||route[0]==='film')screenView();
    if(route[0]==='console')relocate(3.81,40.445,1.102,pi,-.06);
    if(route[0]==='exit')exitWalk(false);
+   if(route[0]==='table')relocate(2.77,15.4,1.53,pi/2,-.56);
+   if(route[0]==='chair')relocate(3.081,29.56,1.535,pi,-.75);
+   if(route[0]==='side')relocate(6.49,route[1]==='2'?19.995:15.512,1.54,pi/2,-.095);
    if(route[0]==='see'&&by(route[2],route[1]))face(by(route[2],route[1]));
   }
   flow.finish();render(true,false);requestAnimationFrame(frame);
   $('#cover').className='done';setTimeout(()=>$('#cover').hidden=true,500);
   cv.focus({preventScroll:true});document.body.dataset.ready='1';
   if(restoredCast)return;
-  if(mobileLayout()&&!location.hash){
-   const intro=$('#tutor');intro.hidden=false;
-   const hide=()=>{intro.hidden=true};
-   setTimeout(hide,5200);document.addEventListener('pointerdown',hide,{once:true,capture:true})
-  }
+  welcomeStart();
   if(details)reader(details);
   else if(route[0]==='map')map(['load','flat','jobs'].includes(route[1])?route[1]:'scene');
  }catch(e){fallback(e)}
